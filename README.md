@@ -1,5 +1,7 @@
 # qq-bridge-toolkit
 
+[![ci](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml)
+
 零配置的 Git / 测试门禁小工具。每个包单独装就能用，互相没有依赖。
 
 ## 你怕什么，就装哪个
