@@ -37,6 +37,12 @@ spawn-safety     子进程别闪窗、别乱推
 
 分开还有个好处：你可以只留咬得住你的那几道。只被覆盖率坑过，就只装 `coverage-ratchet`。
 
+## 这套东西从哪来
+
+这六个包都是从同一个工程里剥出来的：那套工程要把外部消息接进 agent、再把回答发回去，一边跑一边攒下了这些「提交前该守的检查」。拆出来后每个都零依赖、能单独发。
+
+母工程（桥接本体，不在 npm 上）在 [wyz-prog/qq-bridge-public](https://github.com/wyz-prog/qq-bridge-public)。只想给仓库加几道门，留在这儿就够了。
+
 ## 快速开始
 
 ```bash
