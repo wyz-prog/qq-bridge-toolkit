@@ -1,0 +1,10 @@
+{
+  "name": "qq-bridge-toolkit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "description": "一组零配置的 Git/测试门禁小工具，可以单独装，也可以整仓 clone。"
+}

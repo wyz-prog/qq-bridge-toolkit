@@ -1,0 +1,34 @@
+{
+  "name": "coverage-ratchet",
+  "version": "0.1.0",
+  "description": "覆盖率棘轮：每个测试脚本单跑一次并记账，只允许覆盖率往上走；红了直接说清是哪个文件红了、是单跑红还是批内偶发。",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "coverage",
+    "ratchet",
+    "ci",
+    "testing",
+    "cli",
+    "nodejs"
+  ],
+  "bin": {
+    "coverage-ratchet": "src/coverage-gate.mjs"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wyz-prog/qq-bridge-toolkit.git",
+    "directory": "packages/coverage-ratchet"
+  },
+  "homepage": "https://github.com/wyz-prog/qq-bridge-toolkit/tree/main/packages/coverage-ratchet",
+  "bugs": {
+    "url": "https://github.com/wyz-prog/qq-bridge-toolkit/issues"
+  }
+}
