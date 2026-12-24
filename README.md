@@ -31,6 +31,26 @@ spawn-safety     子进程别闪窗、别乱推
 
 节奏不一样：前三道每次都该跑；后三道要跑测试、要注变异，慢，通常放 CI 或发版前。
 
+## 真跑一遍是什么样
+
+对一棵 46 个文件的仓库跑前段三道，原样输出：
+
+```
+$ node packages/privacy-scan/src/privacy-scan.mjs --root=.
+[privacy-scan] 规则来源：仅内置默认（建议补 privacy-rules.json）
+[privacy-scan] 扫描文件数：46（来源：git ls-files）
+[privacy-scan] ✅ 没有新增敏感信息。
+
+$ node packages/git-guards/src/git-guards.mjs
+✓ 本笔没有净增代码文件（改/删/搬都不算净增）
+✓ git-guards：5 道全过
+
+$ node packages/json-parse-gate/src/json-gate.mjs --root=.
+json-gate: ✓ 7 个 JSON 文件都能解析、examples 7 个 .sh 与包一一对应
+```
+
+全过时就是这样：每道只说一句结论，不刷屏。哪道没过，它会点名到文件和行号，用退出码判红。
+
 ## 为什么不合成一个包
 
 这六件事的节奏差太远：扫私料每次提交都该跑，`test-teeth` 要往代码里注小错再整批跑测试，几分钟起。合成一个包就只能按最慢的那道跑，或者给每件事再配一堆开关——那还不如分开装。

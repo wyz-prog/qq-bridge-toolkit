@@ -97,7 +97,10 @@ function entryTargets(pj) {
   return [...out].filter((t) => /\.[a-z]+$/i.test(t) && !t.includes('*'));
 }
 
-/** ⑥ bin 入口真跑一次 --help：必须 exit 0 且真的打了东西（对外包的第一句对话）。 */
+/** ⑥ bin 入口真跑一次 --help：必须 exit 0 且真的打了东西（对外包的第一句对话）。
+ *  必须直接 node 跑入口、不经 npx：npx 会把 `--help` 当自己的参数截走，包根本没收到，
+ *  复测会得到「0 行输出」的假阴性（2026-12-25 实测：tarball 直跑 14 行，npx 跑 0 行）。
+ *  要核 npm 上那一版，就 `npm pack <pkg>@<ver>` 解包后直跑，别用 npx。 */
 function helpCheck(pkgDir, pj) {
   const bins = typeof pj.bin === 'string'
     ? [pj.bin]
