@@ -22,6 +22,8 @@ node scripts/smoke.mjs
 node packages/privacy-scan/src/privacy-scan.mjs --root=.
 ```
 
+每个包一个可直接复制的示例，见 [`examples/`](./examples/)（先 `npm i`，再进对应 `packages/<name>/` 执行）。
+
 ## 贡献
 
 每个包在自己的 `packages/<name>/` 里自成一体：改一个包不影响别的包，PR 只改一个目录即可。
