@@ -43,6 +43,29 @@ try {
   /* 没有白名单文件就按"一个都不排除"跑；白名单是可选的，不能因为缺它跑不了 */
 }
 const argv = process.argv.slice(2);
+// 对外包的 bin 就是这个入口：--help 只打用法并 exit 0（2026-12-25 补）。
+// 之前没有分支，外部用户敲 --help 会直接跑起来，然后因为没装解析器报「没装 espree」——
+// 新装即失败的观感，与「想看用法」差得太远。
+if (argv.includes('--help') || argv.includes('-h')) {
+  console.log([
+    'test-teeth —— 变异冒烟（往代码里注入小变异，看测试杀不杀得掉）',
+    '',
+    '用法',
+    '  test-teeth                 全量跑',
+    '  test-teeth --only=<目标>   只跑一个目标',
+    '  test-teeth --json          机器可读',
+    '  test-teeth --update        重设基线',
+    '  test-teeth --help | -h     打这段，什么都不做',
+    '',
+    '依赖',
+    '  需要一个 JS 解析器：npm i -D eslint --ignore-scripts 会带上 espree。',
+    '  没有解析器就不出数，会直接说清楚缺什么。',
+    '',
+    '退出码',
+    '  0 = 注入的变异全被杀掉；1 = 有存活变异（说明测试没牙齿）；2 = 环境不全（缺解析器/缺目标）'
+  ].join('\n'));
+  process.exit(0);
+}
 const UPDATE = argv.includes('--update');
 const JSON_OUT = argv.includes('--json');
 const ONLY = (argv.find((a) => a.startsWith('--only=')) || '').slice('--only='.length);

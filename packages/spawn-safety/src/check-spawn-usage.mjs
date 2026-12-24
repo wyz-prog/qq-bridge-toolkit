@@ -31,7 +31,8 @@ const doUpdate = argv.includes('--update');
 // 对外发布成独立包后，第一条命令大概率是 --help；它不碰任何文件，打完就退。
 if (argv.includes('--help') || argv.includes('-h')) {
   console.log([
-    '用法：node check-spawn-usage.mjs [--json] [--update] [--help] [<项目根>]',
+    '用法：spawn-safety [--json] [--update] [--help] [<项目根>]',
+    '      （从 npm 装的就是这个命令名；在主仓里等价的完整写法是 node scripts/check-spawn-usage.mjs，参数一模一样）',
     '',
     '  不给参数        扫 <项目根>/src 的子进程调用，报 shell:true 与「基线外新增缺 windowsHide」',
     '  --json          机器可读输出（含 outbound 列表）',

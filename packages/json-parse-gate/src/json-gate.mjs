@@ -36,13 +36,15 @@ const rootArg = argOf('root');
 
 // 2026-12-24：作为独立包对外发布时必须能「先问清楚它怎么用」再动手。
 // 本仓自己踩过的那次事故（敲 --help 想看用法，脚本静默忽略未知参数、直接跑了全量推送）就出在没有这一段。
-const HELP = `json-gate —— 扫一棵树里的 JSON，坏一个就点名到行列并按退出码判红（零依赖）
+const HELP = `json-parse-gate —— 扫一棵树里的 JSON，坏一个就点名到行列并按退出码判红（零依赖）
 
 用法
-  json-gate                        只查 git 暂存区里改动的 JSON（提交前一步）
-  json-gate --root=<目录>           全仓模式：扫该目录下所有 .json
-  json-gate --root=<目录> --list    只报数量，不判红（退出码恒 0）
-  json-gate --help | -h            打这段用法
+  json-parse-gate                        只查 git 暂存区里改动的 JSON（提交前一步）
+  json-parse-gate --root=<目录>           全仓模式：扫该目录下所有 .json
+  json-parse-gate --root=<目录> --list    只报数量，不判红（退出码恒 0）
+  json-parse-gate --help | -h            打这段用法
+
+（在主仓里等价的完整写法是 node scripts/json-gate.mjs，参数一模一样。）
 
 判据
   能 JSON.parse 通过（带 BOM 也算通过）
@@ -233,14 +235,22 @@ function checkExamples(root, out) {
     const rel = `examples/${sh}`;
     const text = fs.readFileSync(path.join(exDir, sh), 'utf8');
     const name = sh.replace(/\.sh$/i, '');
+    const isPkgExample = pkgs.includes(name);
     // ① 必须切到自己的包目录，否则例子会在错的目录里跑（相对路径全错）。
+    //    链式例子（如 all-at-once.sh，没有同名包）没有"自己的包目录"，要求它切回仓库根。
     const cd = /^\s*cd\s+"\$\(dirname\s+"\$0"\)\/\.\.\/packages\/([^"]+)"\s*\|\|\s*exit 1\s*$/m.exec(text);
-    if (!cd) {
-      out.push(`${rel}: 没有「cd 到本包目录」那行（例子会在错目录里跑）`);
-    } else if (cd[1] !== name) {
-      out.push(`${rel}: cd 去的包是「${cd[1]}」，与文件名「${name}」不一致`);
+    if (isPkgExample) {
+      if (!cd) {
+        out.push(`${rel}: 没有「cd 到本包目录」那行（例子会在错目录里跑）`);
+      } else if (cd[1] !== name) {
+        out.push(`${rel}: cd 去的包是「${cd[1]}」，与文件名「${name}」不一致`);
+      }
+    } else {
+      // 只认「紧跟着 .. 就收尾」的那种 cd：`cd "$(dirname "$0")/.." || exit 1`。
+      // 不能用 [^|]* 兜（它能跨行吃到 ../packages/foo），否则 cd 到任意子目录也算过关。
+      const cdRoot = /^\s*cd\s+"\$\(dirname\s+"\$0"\)\/\.\."\s*\|\|\s*exit 1\s*$/m.test(text);
+      if (!cdRoot) out.push(`${rel}: 不是任何包的例子，就必须 cd 到仓库根（dirname $0 的上一级），否则在 examples/ 里跑`);
     }
-    if (!pkgs.includes(name)) out.push(`${rel}: packages/${name} 不存在（例子的目标包没了）`);
     // ② 非注释行带尖括号 = sh 重定向，脚本直接崩（oss-export 侧同判据，这里是从仓库侧再拦一次）。
     //    行内注释要剥掉再判：`node x.mjs  # 把 <输出> 换成你的路径` 是提示，不是命令。
     text.split('\n').forEach((line, i) => {

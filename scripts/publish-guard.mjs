@@ -97,6 +97,29 @@ function entryTargets(pj) {
   return [...out].filter((t) => /\.[a-z]+$/i.test(t) && !t.includes('*'));
 }
 
+/** ⑥ bin 入口真跑一次 --help：必须 exit 0 且真的打了东西（对外包的第一句对话）。 */
+function helpCheck(pkgDir, pj) {
+  const bins = typeof pj.bin === 'string'
+    ? [pj.bin]
+    : (pj.bin && typeof pj.bin === 'object' ? Object.values(pj.bin) : []);
+  const out = [];
+  for (const rel of bins) {
+    const abs = path.join(pkgDir, rel);
+    if (!fs.existsSync(abs)) {
+      out.push({ level: 'block', id: `bin 指向的文件不存在：${rel}`, where: pj.name });
+      continue;
+    }
+    const r = spawnSync(process.execPath, [abs, '--help'], { cwd: pkgDir, encoding: 'utf8', timeout: 60000 });
+    const text = `${r.stdout || ''}${r.stderr || ''}`.trim();
+    if (r.status !== 0) {
+      out.push({ level: 'block', id: `bin 敲 --help 没正常退出（exit=${r.status}）：${text.split('\n').slice(0, 2).join(' / ')}`, where: `${pj.name}/${rel}` });
+    } else if (text.length < 20) {
+      out.push({ level: 'block', id: 'bin 敲 --help 什么都没打（对外用户第一句就问用法，静默=不可用）', where: `${pj.name}/${rel}` });
+    }
+  }
+  return out;
+}
+
 function scanOne(pkgDir) {
   const findings = [];
   const pjPath = path.join(pkgDir, 'package.json');
@@ -126,6 +149,14 @@ function scanOne(pkgDir) {
   for (const t of entryTargets(pj)) {
     if (!files.includes(t)) findings.push({ level: 'block', id: `入口指向的文件没被打进包：${t}（装上会 require 不到）`, where: pj.name });
   }
+
+  // ⑥ bin 入口真跑一次 --help（2026-12-25 补）。①②③④ 管的是「包里有什么」，管不住
+  // 「装上以后第一句话怎么答」。2026-12-25 用 npx 从 npm 实装六个包时踩到三种形态：
+  //   A 敲 --help 直接跑默认逻辑、报一屏看不懂的错（coverage-ratchet / test-teeth）；
+  //   B 敲 --help 静默什么都不打、exit 0（privacy-scan）；
+  //   C help 里自称内部脚本名（spawn-safety 写 node check-spawn-usage.mjs、json-parse-gate 写 json-gate），
+  //     用户照着抄根本敲不出来。三种都过得了静态检查，只有真跑一次才现形。
+  findings.push(...helpCheck(pkgDir, pj));
 
   // ④ 内容扫描（只扫会真的发出去的文件）
   const rules = contentRules();

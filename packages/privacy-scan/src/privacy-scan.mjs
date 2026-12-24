@@ -37,6 +37,26 @@ const RULES_FILE = argvOf('rules', path.join(__dirname, 'privacy-rules.json'));
 const BASELINE_FILE = argvOf('baseline');
 const UPDATE_BASELINE = argvOf('update-baseline');
 const args = process.argv.slice(2);
+// 对外包的 bin 就是这个入口：--help 只打用法并 exit 0。不碰任何文件，也不是"跑一遍默认逻辑"。
+// 2026-12-25 补：之前没有这个分支，外部用户敲 --help 会静默什么都不做、exit 0——第一句问用法就吃个哑巴。
+if (args.includes('--help') || args.includes('-h')) {
+  console.log([
+    'privacy-scan —— 提交/发布前扫本机私料（零配置：规则从运行环境自动推断）',
+    '',
+    '用法',
+    '  privacy-scan                         扫全库跟踪文件',
+    '  privacy-scan --staged                只扫本笔暂存（提交闸里用；别会话的改动不算你的）',
+    '  privacy-scan --tracked-only          同上，显式写法',
+    '  privacy-scan --baseline=<文件>       放行存量、只拦新增',
+    '  privacy-scan --update-baseline=<文件>  重算存量指纹',
+    '  privacy-scan --root=<目录>           扫别的目录（典型：公开副本的实物）',
+    '  privacy-scan --help | -h             打这段，什么都不做',
+    '',
+    '退出码',
+    '  0 = 干净（暂存为空也算 0，会提示「跳过」）；1 = 有命中；2 = 拿不到文件清单'
+  ].join('\n'));
+  process.exit(0);
+}
 const trackedOnly = args.includes('--tracked-only');
 // 2026-12-24 补：--staged 只扫本笔暂存（提交闸里用，避免把别会话的未提交改动算成本笔失败）。
 const stagedOnly = args.includes('--staged');

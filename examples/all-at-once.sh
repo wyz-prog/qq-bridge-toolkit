@@ -5,9 +5,10 @@ set -e
 cd "$(dirname "$0")/.." || exit 1
 
 echo "== 前段：秒级，建议放进 .git/hooks/pre-commit =="
-npx --no-install privacy-scan --root=.
-npx --no-install git-guards
-npx --no-install json-parse-gate --root=.
+echo "（npx 第一次会从 registry 取包；完全离线时改成 node node_modules/包名/src/入口.mjs）"
+npx privacy-scan --root=.
+npx git-guards
+npx json-parse-gate --root=.
 
 echo ""
 echo "== 后段：分钟级，建议放进 CI；它们要你自己的测试路径，这里只列命令 =="

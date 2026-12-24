@@ -535,6 +535,28 @@ const WHITEBOX_FILES = ['scripts/test-audit-bridge.mjs'];
 const ISOLATED_FILES = ['scripts/test-butler-watchlist.mjs'];
 
 const argv = process.argv.slice(2);
+// 对外包的 bin 就是这个入口：--help 只打用法并 exit 0（2026-12-25 补）。
+// 之前没有分支，外部用户敲 --help 会直接跑默认逻辑、拿内置清单去他仓库里找测试，
+// 报一屏「一条都找不到」——把「想看用法」变成「像是装坏了」。
+if (argv.includes('--help') || argv.includes('-h')) {
+  console.log([
+    'coverage-ratchet —— 覆盖率棘轮（每个测试脚本单跑并记账，只允许往上走）',
+    '',
+    '用法',
+    '  coverage-ratchet --tests=<a.mjs,b.mjs>   指定要跑的测试（外部仓库必给）',
+    '  coverage-ratchet --root=<仓库根>         指定仓库根（默认脚本所在仓库）',
+    '  coverage-ratchet --json                  末行输出 JSON 判定',
+    '  coverage-ratchet --update                重设基线（首次接入跑一次）',
+    '  coverage-ratchet --help | -h             打这段，什么都不做',
+    '',
+    '不给 --tests 时用包内置清单——那是本包作者仓库的测试集，在你的仓库里基本不存在。',
+    '首次接入先跑一次：coverage-ratchet --tests=<你的测试...> --update',
+    '',
+    '退出码',
+    '  0 = 达标（首次无基线时的说明性通过也算 0）；1 = 有文件退步；2 = 参数或环境不对'
+  ].join('\n'));
+  process.exit(0);
+}
 const UPDATE = argv.includes('--update');
 const JSON_OUT = argv.includes('--json');
 
