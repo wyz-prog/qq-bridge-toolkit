@@ -3,4 +3,5 @@
 set -u
 cd "$(dirname "$0")/../packages/privacy-scan" || exit 1
 node src/privacy-scan.mjs --tracked-only
+node src/privacy-scan.mjs --staged
 echo "exit=$?"

@@ -89,7 +89,7 @@ const die = (msg) => { console.error(`[file-cap] ✗ ${msg}`); process.exit(2); 
 const resolveBin = (cands) => {
   for (const bin of cands) {
     if (!bin) continue;
-    if (spawnSync(bin, ['--version'], { encoding: 'utf8' }).status === 0) return bin;
+    if (spawnSync(bin, ['--version'], { encoding: 'utf8', windowsHide: true }).status === 0) return bin;
   }
   return cands.filter(Boolean).pop();
 };

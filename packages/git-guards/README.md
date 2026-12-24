@@ -1,11 +1,25 @@
 # git-guards
 
-四道 pre-commit 确定性闸：行尾统一（LF）、新增必须同步减负（net-zero）、改动风险必须可追溯（why/how 锚）、单文件体量与行数上限。
+五道 pre-commit 确定性闸：行尾统一（LF）、JSON 合法（含插件清单语义与公开仓 examples 一致性）、新增必须同步减负（net-zero）、改动风险必须可追溯（why/how 锚）、单文件体量与行数上限。一条命令跑完五道。
+
+## 谁需要它
+
+- 跟 AI 一起写代码、一次提交几百行、事后看不出到底改了哪的人
+- 多人或多 agent 共用一个仓、老有人悄悄动不相关文件的人
+- 被「顺手改了个格式」这种提交坑过、想让它留个痕的人
 
 ## 用法
 
 ```bash
+node src/git-guards.mjs                # 跑全部五道（默认带 --staged）
+node src/git-guards.mjs --only=json      # 只跑某一道：eol|json|net-zero|change-risk|file-cap
+node src/git-guards.mjs --help           # 看完整说明
+# 退出码 0 = 五道全过；1 = 至少一道拦下；2 = 参数不对或某道脚本缺失
+# 放进 pre-commit：echo 'npx git-guards' > .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+
+# 也可以单跑某一道（参数与退出码各自独立）
 node src/eol-guard.mjs --staged
+node src/json-gate.mjs                   # --root=<公开仓> 额外审 examples
 node src/net-zero-gate.mjs --staged
 node src/change-risk-gate.mjs
 node src/file-cap-gate.mjs --staged
@@ -18,10 +32,26 @@ npm i -D git-guards
 # 或直接 clone 本仓，在 packages/git-guards 下跑
 ```
 
+## 接进 CI
+
+```yaml
+- run: npx git-guards
+```
+
+退出码非 0 就让这一步红，不需要再解析日志。第一次跑如果报的全是历史存量，按上面「用法」里给的固化参数跑一次把它记成基线，之后只拦新增。
+
 ## 它不做什么
 
 - 不替你写测试，只拦已知的坏提交形态
 - 不是 git 的替代品，只是 hooks 里的一组检查
+
+## 和什么不是竞争
+
+husky / lint-staged 管的是**格式与 lint**（空格、分号、import 顺序）；git-guards 管的是**这笔改动该不该合**——有没有顺手动别人的文件、有没有只加不减、改动说得清为什么。前者是代码卫生，后者是改动纪律。两道可以叠着用，也可以只用一道。
+
+## 这套里还有谁
+
+另外三个：`coverage-ratchet`、`json-parse-gate`、`privacy-scan`、`spawn-safety`、`test-teeth`。同一套思路做的，装不装都不影响这个包单独工作。
 
 ## 约定
 

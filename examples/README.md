@@ -6,8 +6,10 @@
 | 例子 | 包 | 做什么 |
 |---|---|---|
 | [`coverage-ratchet.sh`](./coverage-ratchet.sh) | `coverage-ratchet` | 覆盖率棘轮：每个测试脚本单跑一次并记账，只允许覆盖率往上走；红了直接说清是哪个文件红了、是单跑红还是批内偶发。 |
-| [`git-guards.sh`](./git-guards.sh) | `git-guards` | 四道 pre-commit 确定性闸：行尾统一（LF）、新增必须同步减负（net-zero）、改动风险必须可追溯（why/how 锚）、单文件体量与行数上限。 |
+| [`git-guards.sh`](./git-guards.sh) | `git-guards` | 五道 pre-commit 确定性闸：行尾统一（LF）、JSON 合法（含插件清单语义与公开仓 examples 一致性）、新增必须同步减负（net-zero）、改动风险必须可追溯（why/how 锚）、单文件体量与行数上限。一条命令跑完五道。 |
+| [`json-parse-gate.sh`](./json-parse-gate.sh) | `json-parse-gate` | JSON 校验闸：扫一棵树里所有 .json，坏一个就点名到行列并按退出码判红。零依赖，能直接放进 CI 一步。 |
 | [`privacy-scan.sh`](./privacy-scan.sh) | `privacy-scan` | 提交/发布前扫描本机私料：本机用户名、用户目录、QQ/群号、疑似凭据。零配置——规则从运行环境自动推断，不依赖你手写配置文件。 |
+| [`spawn-safety.sh`](./spawn-safety.sh) | `spawn-safety` | 子进程收口闸：找出运行期链路里会闪黑窗、会起一层 shell 的子进程调用，并拦住「会 git push 却连 --help 都不给」的脚本。零依赖，一条命令看结论。 |
 | [`test-teeth.sh`](./test-teeth.sh) | `test-teeth` | 变异冒烟：抽一批目标逐个注入小变异，看测试能不能杀掉；杀不掉就是测试没牙齿。支持白名单豁免与批内串扰单跑复验。 |
 
 Windows 上把 `.sh` 的内容逐行贴进 PowerShell 也能跑（都是普通 `node` 调用）。

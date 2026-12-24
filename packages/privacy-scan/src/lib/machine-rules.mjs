@@ -20,17 +20,30 @@ const usersDir = (drive) => `${drive}${SEP}Users${SEP}`;
  */
 export function machineRules() {
   const out = [];
+  // 2026-12-24：CI 上不注入「当前环境」的用户名/家目录。
+  // 现场：公开仓 qq-bridge-public 第一次跑 CI，privacy-scan 报「新增 111 处」，
+  // 类别全是「本机用户名（ru…）」——GitHub Actions 的用户是 runner、家目录 /home/runner，
+  // 命中的是 core-runner.mjs / her-life-runner.mjs 这类文件名，不是任何私料。
+  // 这条规则的本意是「防本机标识外泄」，而 CI 里那台机器不是谁的机器；
+  // 真正与机器无关的私料（QQ 号、盘符路径、密钥）走默认规则，照样被扫。
+  // 本机（pre-commit 入库口、commit-own 脱敏）行为一字不变——那里没有 CI 变量。
+  // 2026-12-24 采纳审查建议 732c9d4:30：只认字面 true。原来写 `if (process.env.CI)`，
+  // 而 CI=false / CI=0 这类"非空但不真"的赋值（部分工具链、个人 profile 会设）也会让规则整批消失，
+  // 本机入库扫描就漏检本机标识了。GitHub Actions 给的是 CI=true，只认它。
+  if (String(process.env.CI || '').toLowerCase() === 'true') return out;
   let user = '';
   try { user = String(os.userInfo().username || '').trim(); } catch { user = ''; }
   if (user.length >= 3) {
     const esc = user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     out.push({
+      id: 'user',
       name: `本机用户名（${user.slice(0, 2)}…，运行环境自动注入）`,
       pattern: `(?<![0-9A-Za-z_])${esc}(?![0-9A-Za-z_])`,
       flags: '',
       machineId: true,
     });
     out.push({
+      id: 'dir',
       name: '本机用户目录（正/反斜杠都认，运行环境自动注入）',
       // 这一条是 2026-12-23 冻结的存量判据，**模式串一个字都不能动**：
       // privacy-scan 的存量豁免按规则名/模式登记，改一个字符就把 394 处老命中全变成"新增"，
@@ -44,6 +57,7 @@ export function machineRules() {
     // 不动上面那条，所以存量豁免照旧；裸 `/Users/<名>` 故意不收——macOS 文档里满地都是，
     // 收进来就是一整片误报（这条判据已按 wontfix 登记在案）。
     out.push({
+      id: 'dir-gitbash',
       name: '本机用户目录（Git Bash 变体 /c/Users，运行环境自动注入）',
       pattern: `${usersDir('[\\\\/][A-Za-z]')}${esc}(?![0-9A-Za-z_])`,
       flags: 'i',
@@ -56,9 +70,14 @@ export function machineRules() {
 /**
  * 具名规则：入库口（commit-own.mjs 的脱敏）直接用，不必自己按 name 里关键字 find。
  * 用户名推不出时两项为 null，调用方自己决定兜底（脱敏要宽、拦截要窄）。
+ *
+ * 2026-12-24 采纳审查建议 bab04c2:45：改成按机器可读的 id 取，不再按 name 里的中文关键字 find。
+ * 原来 pick('用户目录') 靠名字子串匹配，谁把规则名改顺口（比如「用户家目录」）脱敏就静默失效，
+ * 而且是"少脱敏"这种最难发现的方向。name 只留给人看，取用一律走 id。
+ * dirRule 仍取 id='dir'（主形态），dir-gitbash 是追加的变体，不进这里。
  */
 export function machineRuleSet() {
   const list = machineRules();
-  const pick = (kw) => list.find((r) => String(r.name || '').includes(kw)) || null;
-  return { dirRule: pick('用户目录'), userRule: pick('本机用户名') };
+  const pick = (id) => list.find((r) => r.id === id) || null;
+  return { dirRule: pick('dir'), userRule: pick('user') };
 }

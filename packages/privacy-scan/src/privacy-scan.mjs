@@ -10,6 +10,7 @@
 // 用法：
 //   node scripts/privacy-scan.mjs                # 扫描当前工作树（推荐：提交前/发布前）
 //   node scripts/privacy-scan.mjs --tracked-only # 只扫 git 已跟踪文件
+//   node scripts/privacy-scan.mjs --staged        # 只扫本笔暂存（提交闸里用，别会话的改动不算你的）
 //   node scripts/privacy-scan.mjs --json         # 机读输出
 //
 // 规则来源：`scripts/privacy-rules.json`（可自己加；里面的值是**你机器上的真实标识**，不入库）。
@@ -37,6 +38,8 @@ const BASELINE_FILE = argvOf('baseline');
 const UPDATE_BASELINE = argvOf('update-baseline');
 const args = process.argv.slice(2);
 const trackedOnly = args.includes('--tracked-only');
+// 2026-12-24 补：--staged 只扫本笔暂存（提交闸里用，避免把别会话的未提交改动算成本笔失败）。
+const stagedOnly = args.includes('--staged');
 const asJson = args.includes('--json');
 
 // 默认规则：即使没有 privacy-rules.json 也能挡住最常见的一类泄漏。
@@ -106,6 +109,11 @@ const DEFAULT_RULES = {
   // 注意：这是**误报白名单**，不是"这些文件不用检查"——加入前先确认里面确实只有占位数据。
   allowPaths: [
     'scripts/privacy-', 'config.example.json', 'package-lock.json', 'src/sensitive.js',
+    // 2026-12-24：privacy-scan 自己的脱壳产物（plugins/privacy-scan/pkg/）。
+    // 里面全是规则文本——QQ 号正则、Windows 用户目录正则——被自己判成私料是结构性的误报。
+    // ⚠️ 代价：这个目录以后整体不再被扫。若哪天往里写了真实本机路径，闸不会报。
+    // 判据：这个目录只放源码与文档，不放任何本机数据文件；加文件前先想这一点。
+    'plugins/privacy-scan/pkg/',
     // 2026-12-23 补：`package-lock.json` 只锚定根目录，子包的锁文件（src/mcp-stardew/package-lock.json）
     // 一直被判成"高熵串"泄漏。锁文件的 integrity/base64 校验和是公开值，不是凭据。
     'src/mcp-stardew/package-lock.json',
@@ -169,6 +177,15 @@ function listFiles() {
   };
   const tracked = git(['ls-files']);
   if (tracked) {
+    // 2026-12-24 补（0.1.1，接进 pre-commit 时暴露的真缺口）：钩子里若扫全工作树，
+    // 别的会话改了没提交的文件也会算到本笔头上，「✘ 闸失败」指着一个你根本没碰的文件，
+    // 人只会去关闸。--staged 只看本笔要提交的路径（--cached --name-only --diff-filter=ACMR，
+    // 删掉的 A/D 里 D 不该再读、A/C/M/R 才是要进快照的内容），与「提交前拦新增私料」语义一致。
+    if (stagedOnly) {
+      const staged = git(['diff', '--cached', '--name-only', '--diff-filter=ACMR']);
+      if (staged) return { files: staged, via: 'git diff --cached --name-only --diff-filter=ACMR' };
+      // 拿不到暂存清单（如无索引的精简环境）时退回全量，不当成「没有文件要扫」而假绿。
+    }
     if (trackedOnly) return { files: tracked, via: 'git ls-files' };
     const others = git(['ls-files', '--others', '--exclude-standard']) ?? [];
     return { files: [...new Set([...tracked, ...others])], via: 'git ls-files' };
@@ -271,6 +288,12 @@ const listed = listFiles();
 if (process.env.QQ_BRIDGE_PRIVACY_DEBUG) console.error(`[privacy-scan:debug] listed ${listed.files.length} files via ${listed.via}`);
 const files = listed.files;
 if (!files.length) {
+  // 2026-12-24 补：--staged 且本笔暂存为空，是「这次没东西要提交」，不是扫描失败——
+  // 若也判 2，钩子里任何一笔暂存为空的提交都会被闸挡住（实测踩到：暂存 0 文件时 exit 2）。
+  if (stagedOnly && listed.via.startsWith('git diff --cached')) {
+    console.error('[privacy-scan] 本笔暂存没有文件（ACMR 为空），跳过');
+    process.exit(0);
+  }
   console.error('[privacy-scan] 没有拿到任何文件（目录遍历失败或仓库为空）');
   process.exit(2);
 }
@@ -282,6 +305,16 @@ const allowValueRes = (rules.allowPatterns ?? []).map((p) => {
 const denyFileRes = rules.denyFiles.map((p) => ({ glob: p, re: globToRe(p) }));
 
 const findings = [];
+// 2026-12-24 审查挑出的高（243492e9，privacy-scan.mjs:180）：「闸读工作树、提交的是 index」会假绿——
+// --staged 只给出了文件名，内容却 still 用 fs.readFileSync 读工作树；把 index 里的脏版本 git add 进
+// 去、再在工作树改干净，闸报绿而历史里已经带私料。所以 --staged 下内容必须读**暂存快照**
+// （git cat-file -p :<path>），与 json-gate 同口径。
+const STAGED_BLOB = listed.via.startsWith('git diff --cached');
+const readStagedBlob = (rel) => {
+  const res = spawnSync(GIT_BIN, ['cat-file', '-p', `:${rel}`], { cwd: ROOT, maxBuffer: 1 << 28, windowsHide: true });
+  if (res.error || res.status !== 0) return null;
+  return res.stdout;
+};
 // 扫不完的「文件×规则」（2026-12-23 补）：以前碰到病态正则或超大文件就只打一行警告然后继续，
 // 结论照样显示"没有新增敏感信息"——对大文件来说等于闭着眼放行。截断 = 不确定，不确定就必须红，
 // 且**不受基线放行**（否则它会像存量一样被登记成"已知"，漏检就永久化了）。
@@ -296,7 +329,12 @@ for (const rel of files) {
   if (BINARY_EXT.has(path.extname(normalized).toLowerCase())) continue;
   const abs = path.join(ROOT, rel);
   let buf;
-  try { buf = fs.readFileSync(abs); } catch { continue; }
+  if (STAGED_BLOB) {
+    buf = readStagedBlob(rel);
+    if (!buf) continue; // 暂存里取不到（被删/子模块）：不判，别把「读不到」说成「干净」
+  } else {
+    try { buf = fs.readFileSync(abs); } catch { continue; }
+  }
   if (looksBinary(buf)) continue;
   const text = buf.toString('utf8');
   // ② 内容级：一个文件里同一规则最多报 3 处（带行号），方便直接定位；不要把整文件刷屏。

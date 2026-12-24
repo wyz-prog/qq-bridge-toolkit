@@ -2,11 +2,19 @@
 
 提交/发布前扫描本机私料：本机用户名、用户目录、QQ/群号、疑似凭据。零配置——规则从运行环境自动推断，不依赖你手写配置文件。
 
+## 谁需要它
+
+- 在 GitHub 上公开自己仓库、又没有安全团队帮你把关的人
+- 写 demo 时把本机用户目录的绝对路径顺手贴进 README 或配置的人
+- 示例代码里留了一串群号当占位符、提之前忘了换的人
+- 本地调试时把带 token 的 curl 命令抄进文档的人
+
 ## 用法
 
 ```bash
 node src/privacy-scan.mjs --tracked-only
-# 退出码 0 = 干净；1 = 有命中
+node src/privacy-scan.mjs --staged   # 提交闸里用：只扫本笔暂存（ACMR），别会话的改动不算你的
+# 退出码 0 = 干净（暂存为空也算 0，提示「跳过」）；1 = 有命中；2 = 拿不到文件清单
 # 可选：--baseline=<file> 放行存量只拦新增；--update-baseline=<file> 重算存量指纹
 ```
 
@@ -17,10 +25,26 @@ npm i -D privacy-scan
 # 或直接 clone 本仓，在 packages/privacy-scan 下跑
 ```
 
+## 接进 CI
+
+```yaml
+- run: npx privacy-scan
+```
+
+退出码非 0 就让这一步红，不需要再解析日志。第一次跑如果报的全是历史存量，按上面「用法」里给的固化参数跑一次把它记成基线，之后只拦新增。
+
 ## 它不做什么
 
 - 不替代 gitleaks / truffleHog 这类专业密钥扫描——它只挡本机私料与常见凭据形态
 - 不上传任何内容，也不做加密：全部在本机读文件、在本机出结论
+
+## 和什么不是竞争
+
+gitleaks / truffleHog 挡的是**公司密钥**（AK、私钥、token），要写规则文件、配 CI、学它的语法；privacy-scan 挡的是**你自己的信息**（用户名、用户目录、QQ/群号），零配置，跑起来就认你这台机器。两件事是分开的：前者防公司资产外流，后者防你把自己挂上去。可以一起用，也可以只用这个。
+
+## 这套里还有谁
+
+另外三个：`coverage-ratchet`、`git-guards`、`json-parse-gate`、`spawn-safety`、`test-teeth`。同一套思路做的，装不装都不影响这个包单独工作。
 
 ## 约定
 

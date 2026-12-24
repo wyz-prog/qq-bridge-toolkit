@@ -1,7 +1,7 @@
 {
   "name": "git-guards",
-  "version": "0.1.0",
-  "description": "四道 pre-commit 确定性闸：行尾统一（LF）、新增必须同步减负（net-zero）、改动风险必须可追溯（why/how 锚）、单文件体量与行数上限。",
+  "version": "0.1.5",
+  "description": "五道 pre-commit 确定性闸：行尾统一（LF）、JSON 合法（含插件清单语义与公开仓 examples 一致性）、新增必须同步减负（net-zero）、改动风险必须可追溯（why/how 锚）、单文件体量与行数上限。一条命令跑完五道。",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -17,15 +17,18 @@
     "nodejs"
   ],
   "bin": {
-    "git-guards": "src/eol-guard.mjs"
+    "git-guards": "src/git-guards.mjs"
   },
   "files": [
     "src",
     "README.md"
   ],
+  "scripts": {
+    "prepublishOnly": "node ../../scripts/publish-guard.mjs --pkg=."
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/wyz-prog/qq-bridge-toolkit.git",
+    "url": "git+https://github.com/wyz-prog/qq-bridge-toolkit.git",
     "directory": "packages/git-guards"
   },
   "homepage": "https://github.com/wyz-prog/qq-bridge-toolkit/tree/main/packages/git-guards",

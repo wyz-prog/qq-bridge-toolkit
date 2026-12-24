@@ -28,7 +28,7 @@ export function gitBin(opts = {}) {
     if (candidate.includes('/') || candidate.includes('\\')) {
       if (!fs.existsSync(candidate)) continue;
     }
-    const r = spawnSync(candidate, ['--version'], { encoding: 'utf8' });
+    const r = spawnSync(candidate, ['--version'], { encoding: 'utf8', windowsHide: true });
     if (r.status === 0) {
       if (!noCache) cached = candidate;
       return candidate;

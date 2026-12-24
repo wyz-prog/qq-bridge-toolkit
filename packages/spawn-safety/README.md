@@ -1,0 +1,63 @@
+# spawn-safety
+
+子进程收口闸：找出运行期链路里会闪黑窗、会起一层 shell 的子进程调用，并拦住「会 git push 却连 --help 都不给」的脚本。零依赖，一条命令看结论。
+
+## 谁需要它
+
+- Windows 上跑 Node 服务、桌面偶尔闪一下黑窗又找不到是谁开的人
+- 写了会 push / 会删目录的运维脚本、担心哪天一条手滑命令就真执行的人
+- 跟 AI 一起写代码、spawn 调用越攒越多、没人统一过 windowsHide 的人
+- 想在 CI 里加一条「别起 shell」的硬约束、又不想上大框架的人
+
+## 用法
+
+```bash
+node src/check-spawn-usage.mjs            # 扫 ./src，报 shell:true 与基线外新增缺 windowsHide
+node src/check-spawn-usage.mjs --update     # 首次用：把现有缺隐藏记成基线，此后只拦新增
+node src/check-spawn-usage.mjs --json       # 机器可读，便于接进自己的脚本
+node src/check-spawn-usage.mjs <项目根>      # 扫别的项目（该目录下要有 src/）
+# 退出码 0 = 过（可能带提示）；1 = 有红
+
+# 判据三条
+# 1) shell:true           运行期不该起一层 cmd：既可能弹窗，又扩大命令注入面 → 直接红，不进基线
+# 2) 缺 windowsHide       只在 Windows 上闪黑窗，Linux/macOS 无感 → 存量进基线，基线外新增即红
+# 3) 会 git push 的脚本  必须同时有 dry-run 类出口与 --help，缺一个就红（见下）
+
+# 为什么有第 3 条：2026-12-24，我们敲 `node scripts/public-push.mjs --help` 想看用法，
+# 那脚本静默忽略未知参数、默认分支就是强推公开仓——「看一眼用法」变成一次对外发布。
+# 这条判据只认「git 子进程参数里带 push」的文件（数组的 arr.push(x) 不算），要求它必须能
+# 在不干活的情况下被问明白：--help 只打用法并 exit 0，--dry-run 只算不做。
+```
+
+## 安装
+
+```bash
+npm i -D spawn-safety
+# 或直接 clone 本仓，在 packages/spawn-safety 下跑
+```
+
+## 接进 CI
+
+```yaml
+- run: npx spawn-safety
+```
+
+退出码非 0 就让这一步红，不需要再解析日志。第一次跑如果报的全是历史存量，按上面「用法」里给的固化参数跑一次把它记成基线，之后只拦新增。
+
+## 它不做什么
+
+- 不是代码审计：只看子进程调用的选项与脚本自身的命令行出口，不判业务逻辑
+- 不替你改代码，也不自动补 windowsHide——只点名，改不改由你
+
+## 和什么不是竞争
+
+eslint 的 no-child-process 这类规则管的是「准不准用」，一刀切；spawn-safety 管的是「用了之后有没有收口」——shell 起没起、窗口藏没藏、危险默认动作有没有一个不出门的出口。前者禁用法，后者给用法上保险。
+
+## 这套里还有谁
+
+另外三个：`coverage-ratchet`、`git-guards`、`json-parse-gate`、`privacy-scan`、`test-teeth`。同一套思路做的，装不装都不影响这个包单独工作。
+
+## 约定
+
+- 退出码 0 = 通过，非 0 = 有需要处理的项；不靠人读日志判断。
+- 零配置可用；需要放行存量时用显式参数，不用改默认。

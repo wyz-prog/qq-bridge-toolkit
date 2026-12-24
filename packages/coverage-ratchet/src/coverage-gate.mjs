@@ -32,22 +32,57 @@ import { writeCoverageFailLog } from './lib/coverage-fail-log.mjs';
 import { parseLcov, judgeLine, judgeFuncs } from './lib/coverage-judge.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '..');
+/**
+ * 测试清单 / 仓库根：可从外部注入（2026-12-24）。
+ *
+ * 为什么开这个口：本文件会作为 coverage-ratchet 发到 npm。被装在 `node_modules/` 里跑时，
+ * 脚本所在包根不是「使用者的仓库」——外部仓库传 --tests 也解析到包内，必然报两百多个
+ * scripts/test-*.mjs 不存在。工具声称「量你仓库的测试」，实际量的是打包者自己的。
+ * 社区同类（nyc / c8 / jest 的覆盖率门槛）一律从参数或配置取目标，没有把清单写死在包里。
+ *
+ * 优先级：--tests=a,b > COVERAGE_TESTS=a,b > 内置清单。
+ * 仓库根：--root= > COVERAGE_ROOT > （注入清单时取 cwd）> 脚本所在包根（本仓行为不变）。
+ */
+const TESTS_OVERRIDE = (() => {
+  const hit = process.argv.slice(2).find((a) => a.startsWith('--tests='));
+  const raw = (hit ? hit.slice('--tests='.length) : '') || process.env.COVERAGE_TESTS || '';
+  return raw.split(',').map((s) => s.trim()).filter(Boolean);
+})();
+const ARGV_ROOT = (() => {
+  const hit = process.argv.slice(2).find((a) => a.startsWith('--root='));
+  return hit ? hit.slice('--root='.length) : '';
+})();
+const ROOT = ARGV_ROOT
+  ? path.resolve(ARGV_ROOT)
+  : process.env.COVERAGE_ROOT
+    ? path.resolve(process.env.COVERAGE_ROOT)
+    : TESTS_OVERRIDE.length
+      ? process.cwd()
+      : path.resolve(HERE, '..');
 // 基线路径可用 COVERAGE_BASELINE 覆盖：自测要拿"假的基线"验判据（比如把广度调大看是否判红），
 // 不能为此去改真正的基线文件——测试不该动仓库里的判据。
-const BASELINE = process.env.COVERAGE_BASELINE || path.join(HERE, 'coverage-baseline.json');
+// 2026-12-24：基线跟着「仓库根」走。本仓 HERE 就是 scripts/，路径不变；
+// 外部注入清单/根时 ROOT 是使用者仓库，基线落在那里，而不是写进 node_modules——
+// 写进包里的基线一升级就丢，还污染包目录（实测 0.1.1 在外部首次运行写到了包内 src/ 下）。
+const EXTERNAL_ROOT = Boolean(TESTS_OVERRIDE.length || ARGV_ROOT || process.env.COVERAGE_ROOT);
+const BASELINE = process.env.COVERAGE_BASELINE
+  || path.join(EXTERNAL_ROOT ? ROOT : HERE, 'coverage-baseline.json');
 
 /**
  * 被量的测试集：全部是 `check:core` 里的、纯本地无网络的脚本。
  * 扩容规矩：新抽出的模块，先给它写测试，再把测试文件加到这里——覆盖率门禁就跟着长一块。
  * 注意别把需要起 MCP/DSH 才能跑的测试放进来（如 test-qq-model-view.mjs 里那条要连本地 API 的用例）。
  */
-const TEST_FILES = [
+let TEST_FILES = [
+  // 2026-12-24：json-gate 在没有 git 仓时不许假装通过（裸装实测把 git 用法刷满屏且退出码不是 2）
+  'scripts/test-json-gate-nonrepo.mjs',
   // 2026-12-24：睡眠/挂起恢复后补一次聊天历史（11:50 他没被回的那条）
   'scripts/test-resume-catchup.mjs',
   // 2026-12-22：收尾口径守卫（他在这句道别之后又开口时，不得再注入「别再打招呼」）
   'scripts/test-closing-guard.mjs',
   'scripts/test-console-static.mjs',
+  // 2026-12-24：调研闸「验笔迹」——编造的 quote 必须被拒
+  'scripts/test-recon-gate-strict.mjs',
   'scripts/test-md-to-plain.mjs',
   'scripts/test-role-card.mjs',
   'scripts/test-hardening.mjs',
@@ -194,6 +229,11 @@ const TEST_FILES = [
   'scripts/test-learning.mjs', // learning-lib.js 98.52%
   'scripts/test-person-model.mjs', // person-model-lib.mjs 94.41%
   'scripts/test-experience-semantic.mjs', // experience-semantic.js 89.98%
+  // 2026-12-24：三个离线假 embed 专测此前漏登记，mem/disk 缓存命中、向量去重、零命中兜底
+  // 分支的覆盖没被算进棘轮（测试一直存在且单跑全绿，是清单漏项，不是测试不够）。
+  'scripts/test-semantic-cache.mjs', // 查询向量 mem/disk 两层缓存 + 结果缓存失效
+  'scripts/test-semantic-dedupe.mjs', // dedupeByVector 纯函数：同族名额压 keep
+  'scripts/test-experience-fallback.mjs', // 零命中兜底：最接近条目垫 1 条 / 门槛不够不垫
   'scripts/test-life-line.mjs', // life-line-lib.js 99.35%
   'scripts/test-guide-lib.mjs', // guide-lib.js 91.64%
   'scripts/test-emotion-people.mjs', // emotion-people.js 75.73%
@@ -271,6 +311,8 @@ const TEST_FILES = [
   'scripts/test-micro-factories-batch30.mjs', // 10 个工厂（发图编排/在途回合恢复/求职求知/挂起问答/生成图发送/压缩前换本子/发表情/发相册图/会话判忙/黑话研究）
   'scripts/test-micro-factories-batch31.mjs', // 10 个工厂（表情图取回/回合事件跟踪/进程裁决/关系信号/历史归一/表情目录/回访/求知选题/人设节流/分镜动图）
   'scripts/test-micro-factories-batch32.mjs', // 10 个工厂（文件发送/凌晨日记唤醒/图片取回/媒体取回/看图描述/视觉工作档/唤醒排程/回合模型切换/灵犀探测/Qoder 探测）
+  'scripts/test-batch-99-101.mjs', // fetchOneBotImage 直测：CDN URL/get_image/base64/本地文件/坏名过滤全分支（bridge-onebot-image）
+  'scripts/test-self-sent-image.mjs', // 自己发过的本地图取回：isSafeSelfMediaPath 白名单 + fetchOneBotImage 本地路径口（bridge-is-safe-local-media-path / bridge-onebot-image）
   'scripts/test-micro-factories-batch33.mjs', // 10 个工厂（断线实话/收图自动识图/换会话抄尾巴/降级链推进/桌面失败回传/复读换角度/Agnes 生图/图片转文字/额度台账对账/表情收藏落盘）
   'scripts/test-micro-factories-batch34.mjs', // 10 个工厂（自造表情/记忆排版/出站统一口/主动巡检排期/促销插档/额度见底处理/网关用途 key/200 假成功识别/退出清理清单/画面指纹）
   'scripts/test-micro-factories-batch35.mjs', // 10 个工厂（重启审计/身份校验/白名单读写/生活切片/日记注入/社会状态端点/每日摘要/测试发送/视频转 GIF/识图选档）
@@ -463,6 +505,10 @@ const TEST_FILES = [
   'scripts/test-outreach-gate.mjs',
 ];
 
+// 外部注入的清单在这里生效（解析与理由见文件头 TESTS_OVERRIDE 那段）。
+// 上面这份是本仓的测试集，只在没人注入时用；什么都不给时行为与本仓完全一致。
+if (TESTS_OVERRIDE.length) TEST_FILES = TESTS_OVERRIDE;
+
 /**
  * 白盒单独一批跑，不和常规批混在一起。
  *
@@ -500,8 +546,28 @@ const die = (msg, code = 2) => {
 // 测试批红时的原始输出落在这里，verify.yml 的失败步骤会 cat 出来（见「测试本身没通过」分支）。
 const FAIL_LOG_DIR = path.join(ROOT, '.task-state');
 
-const missingAll = [...TEST_FILES, ...WHITEBOX_FILES].filter((f) => !fs.existsSync(path.join(ROOT, f)));
-if (missingAll.length) die(`测试文件不存在：${missingAll.join('、')}`);
+// 白盒批与隔离批跑的是本仓特有的 harness：注入清单时整组关掉。
+// 「缺文件检查」与「批运行」共用这一处判断，避免两处各写一遍条件、日后改一处漏一处（审查建议 544）。
+const EXTRA_BATCHES = TESTS_OVERRIDE.length
+  ? []
+  : [{ name: '白盒', files: WHITEBOX_FILES }, { name: '隔离', files: ISOLATED_FILES }];
+const missingAll = [...TEST_FILES, ...EXTRA_BATCHES.flatMap((b) => b.files)].filter((f) => !fs.existsSync(path.join(ROOT, f)));
+if (missingAll.length) {
+  // 2026-12-24：外部用户最常见的一幕是装完包、在自己项目里直接跑、没传 --tests。
+  // 这时内置清单一条都对不上，原来会打印几千字符的文件名清单——屏幕刷满，却没说下一步该做什么。
+  // 分两种：一条都不存在（多半是装到别人项目里了）→ 给指路；只缺几个（真是清单登记错）→ 列前几个。
+  const totalListed = TEST_FILES.length + EXTRA_BATCHES.reduce((n, b) => n + b.files.length, 0);
+  if (!TESTS_OVERRIDE.length && missingAll.length === totalListed) {
+    die([
+      `这里一条都找不到：内置清单是本包作者仓库的 ${totalListed} 个测试文件，在你这里不存在。`,
+      '  改用你自己的测试：--tests=scripts/test-a.mjs,scripts/test-b.mjs（或环境变量 COVERAGE_TESTS）',
+      '  或指定仓库根：--root=<你的仓库根>。外部首次先跑一次 --update 显式建基线。',
+    ].join('\n'), 2);
+  }
+  const head = missingAll.slice(0, 5).join('、');
+  const more = missingAll.length > 5 ? ` 等 ${missingAll.length} 个` : '';
+  die(`测试文件不存在：${head}${more}`, 2);
+}
 
 /**
  * 解析 node 的覆盖率表：
@@ -563,7 +629,9 @@ const BATCH_TIMEOUT_MS = { 常规: 12 * 60 * 1000, 隔离: 12 * 60 * 1000, 白�
 const batchNotes = [];
 // 每个文件的覆盖率数字是哪一批胜出的（keepMax 之后按批记录），跌的时候一起印出来。
 const batchWins = {};
-for (const run of (RUN_BATCHES ? [{ name: '常规', files: TEST_FILES }, { name: '白盒', files: WHITEBOX_FILES }, { name: '隔离', files: ISOLATED_FILES }] : [])) {
+// 注入清单时只跑常规批：白盒/隔离是本仓的 harness，外部仓库没有（2026-12-24）。
+const BATCHES = RUN_BATCHES ? [{ name: '常规', files: TEST_FILES }, ...EXTRA_BATCHES] : [];
+for (const run of BATCHES) {
   const t0 = Date.now();
   // 2026-12-19：这套批（169 个文件）里 node:test 偶发 IPC 半包
   // （Unable to deserialize cloned data due to invalid or unsupported version），
@@ -778,9 +846,17 @@ if (argv.includes('--update-abs')) {
   console.log(`【coverage-gate】已给 ${added} 个文件补录绝对行数${missing ? `，${missing} 个文件这批没拿到 lcov` : ''}；百分比判据一个都没动`);
   process.exit(0);
 }
+// 2026-12-24 审查缺陷修复（高）：注入清单/根时**不许**把"读不到基线"静默当首次运行放行。
+// 否则谁在本仓带 --tests 跑一次，基线换个位置读不到，就 exit 0 —— 覆盖率棘轮被一句话绕过。
+// 外部首次使用改成显式两步：先 --update 建一次基线，之后照常判定。
+if (!prev && EXTERNAL_ROOT && !UPDATE) {
+  const where = path.relative(process.cwd(), BASELINE).replace(/\\/g, '/') || BASELINE;
+  die(`注入模式不自建基线：${where} 不存在。先跑 --update 显式建一次，之后正常判定。`, 2);
+}
 if (UPDATE || !prev) {
   const doc = saveBaseline();
-  const msg = UPDATE ? '基线已更新' : '首次运行，已生成基线 scripts/coverage-baseline.json';
+  const baseShown = path.relative(process.cwd(), BASELINE).replace(/\\/g, '/') || 'coverage-baseline.json';
+  const msg = UPDATE ? '基线已更新' : `首次运行，已生成基线 ${baseShown}`;
   if (JSON_OUT) { console.log(JSON.stringify({ mode: UPDATE ? 'update' : 'bootstrap', pass: true, floors: doc.floors })); process.exit(0); }
   console.log(`【coverage-gate】${msg}：${Object.keys(doc.floors).length} 个文件`);
   for (const [f, v] of Object.entries(doc.floors)) console.log(`  ${f.padEnd(22)} 行 ${String(v.line).padStart(6)}%`);

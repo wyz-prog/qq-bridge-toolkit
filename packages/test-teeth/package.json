@@ -1,6 +1,6 @@
 {
   "name": "test-teeth",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "变异冒烟：抽一批目标逐个注入小变异，看测试能不能杀掉；杀不掉就是测试没牙齿。支持白名单豁免与批内串扰单跑复验。",
   "type": "module",
   "license": "MIT",
@@ -15,6 +15,14 @@
     "cli",
     "nodejs"
   ],
+  "peerDependencies": {
+    "espree": ">=9"
+  },
+  "peerDependenciesMeta": {
+    "espree": {
+      "optional": true
+    }
+  },
   "bin": {
     "test-teeth": "src/mutation-smoke.mjs"
   },
@@ -22,9 +30,12 @@
     "src",
     "README.md"
   ],
+  "scripts": {
+    "prepublishOnly": "node ../../scripts/publish-guard.mjs --pkg=."
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/wyz-prog/qq-bridge-toolkit.git",
+    "url": "git+https://github.com/wyz-prog/qq-bridge-toolkit.git",
     "directory": "packages/test-teeth"
   },
   "homepage": "https://github.com/wyz-prog/qq-bridge-toolkit/tree/main/packages/test-teeth",
