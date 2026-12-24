@@ -11,6 +11,10 @@
 | [`privacy-scan.sh`](./privacy-scan.sh) | `privacy-scan` | 提交/发布前扫描本机私料：本机用户名、用户目录、QQ/群号、疑似凭据。零配置——规则从运行环境自动推断，不依赖你手写配置文件。 |
 | [`spawn-safety.sh`](./spawn-safety.sh) | `spawn-safety` | 子进程收口闸：找出运行期链路里会闪黑窗、会起一层 shell 的子进程调用，并拦住「会 git push 却连 --help 都不给」的脚本。零依赖，一条命令看结论。 |
 | [`test-teeth.sh`](./test-teeth.sh) | `test-teeth` | 变异冒烟：抽一批目标逐个注入小变异，看测试能不能杀掉；杀不掉就是测试没牙齿。支持白名单豁免与批内串扰单跑复验。 |
+| [`all-at-once.sh`](./all-at-once.sh) | 六个一起 | 一次提交该过的几道检查：前段秒级真跑，后段只打印命令 |
+
+`all-at-once.sh` 要在**仓库根**执行（其它例子的目录约定是 `packages/<name>/`，这个不一样）：
+它前段跑的那三道是零配置的，后三道要你自己的测试路径，所以只把命令打出来、不假装跑过。
 
 Windows 上把 `.sh` 的内容逐行贴进 PowerShell 也能跑（都是普通 `node` 调用）。
 
