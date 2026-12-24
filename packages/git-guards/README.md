@@ -51,7 +51,9 @@ husky / lint-staged 管的是**格式与 lint**（空格、分号、import 顺�
 
 ## 这套里还有谁
 
-另外三个：`coverage-ratchet`、`json-parse-gate`、`privacy-scan`、`spawn-safety`、`test-teeth`。同一套思路做的，装不装都不影响这个包单独工作。
+同一套思路做的，另外五个：`coverage-ratchet`、`json-parse-gate`、`privacy-scan`、`spawn-safety`、`test-teeth`。
+
+装不装都不影响这个包单独工作；合起来正好是「一次提交该过的几道检查」——前面几道快、每次提交都该跑，后面几道要跑测试，放 CI。
 
 ## 约定
 
