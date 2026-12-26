@@ -11,7 +11,7 @@
 ## 用法
 
 ```bash
-node src/coverage-gate.mjs --json --tests=scripts/test-a.mjs,scripts/test-b.mjs
+npx coverage-ratchet --json --tests=scripts/test-a.mjs,scripts/test-b.mjs
 # 末行 JSON 是判定；退出码 0 = 达标
 # 不给 --tests 时用包内置清单（那是本仓自己的测试集，外部仓库请显式传）
 ```
@@ -59,6 +59,12 @@ nyc / c8 负责**算出**覆盖率给你看；coverage-ratchet 负责**记住上
 同一套思路做的，另外五个：`git-guards`、`json-parse-gate`、`privacy-scan`、`spawn-safety`、`test-teeth`。
 
 装不装都不影响这个包单独工作；合起来正好是「一次提交该过的几道检查」——前面几道快、每次提交都该跑，后面几道要跑测试，放 CI。
+
+## 和 husky / lint-staged 怎么配合
+
+`husky` 管「什么时候跑」，`lint-staged` 管「只挑暂存文件」，都不判断什么算红 —— 那正是这个包干的事。
+
+典型接法：husky 的 `pre-commit` 里跑 `npx coverage-ratchet`。判据不一样，就别硬塞进 lint-staged 那条命令里。
 
 ## 约定
 

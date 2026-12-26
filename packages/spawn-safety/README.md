@@ -12,10 +12,10 @@
 ## 用法
 
 ```bash
-node src/check-spawn-usage.mjs            # 扫 ./src，报 shell:true 与基线外新增缺 windowsHide
-node src/check-spawn-usage.mjs --update     # 首次用：把现有缺隐藏记成基线，此后只拦新增
-node src/check-spawn-usage.mjs --json       # 机器可读，便于接进自己的脚本
-node src/check-spawn-usage.mjs <项目根>      # 扫别的项目（该目录下要有 src/）
+npx spawn-safety            # 扫 ./src，报 shell:true 与基线外新增缺 windowsHide
+npx spawn-safety --update     # 首次用：把现有缺隐藏记成基线，此后只拦新增
+npx spawn-safety --json       # 机器可读，便于接进自己的脚本
+npx spawn-safety <项目根>      # 扫别的项目（该目录下要有 src/）
 # 退出码 0 = 过（可能带提示）；1 = 有红
 
 # 判据三条
@@ -23,7 +23,7 @@ node src/check-spawn-usage.mjs <项目根>      # 扫别的项目（该目录下
 # 2) 缺 windowsHide       只在 Windows 上闪黑窗，Linux/macOS 无感 → 存量进基线，基线外新增即红
 # 3) 会 git push 的脚本  必须同时有 dry-run 类出口与 --help，缺一个就红（见下）
 
-# 为什么有第 3 条：2026-12-24，我们敲 `node scripts/public-push.mjs --help` 想看用法，
+# 为什么有第 3 条：2026-12-24，我们敲 `npx spawn-safety --help` 想看用法，
 # 那脚本静默忽略未知参数、默认分支就是强推公开仓——「看一眼用法」变成一次对外发布。
 # 这条判据只认「git 子进程参数里带 push」的文件（数组的 arr.push(x) 不算），要求它必须能
 # 在不干活的情况下被问明白：--help 只打用法并 exit 0，--dry-run 只算不做。
@@ -71,6 +71,12 @@ eslint 的 no-child-process 这类规则管的是「准不准用」，一刀切�
 同一套思路做的，另外五个：`coverage-ratchet`、`git-guards`、`json-parse-gate`、`privacy-scan`、`test-teeth`。
 
 装不装都不影响这个包单独工作；合起来正好是「一次提交该过的几道检查」——前面几道快、每次提交都该跑，后面几道要跑测试，放 CI。
+
+## 和 husky / lint-staged 怎么配合
+
+`husky` 管「什么时候跑」，`lint-staged` 管「只挑暂存文件」，都不判断什么算红 —— 那正是这个包干的事。
+
+典型接法：husky 的 `pre-commit` 里跑 `npx spawn-safety`。判据不一样，就别硬塞进 lint-staged 那条命令里。
 
 ## 约定
 

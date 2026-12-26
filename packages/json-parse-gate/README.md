@@ -11,10 +11,10 @@ JSON 校验闸：扫一棵树里所有 .json，坏一个就点名到行列并按
 ## 用法
 
 ```bash
-node src/json-gate.mjs                      # 只查 git 暂存区里改动的 JSON（提交前一步）
-node src/json-gate.mjs --root=.              # 全仓模式：扫当前目录下所有 .json
-node src/json-gate.mjs --root=. --list       # 只报数量，不判红（退出码恒 0）
-node src/json-gate.mjs --help                # 只打用法
+npx json-parse-gate                      # 只查 git 暂存区里改动的 JSON（提交前一步）
+npx json-parse-gate --root=.              # 全仓模式：扫当前目录下所有 .json
+npx json-parse-gate --root=. --list       # 只报数量，不判红（退出码恒 0）
+npx json-parse-gate --help                # 只打用法
 # 退出码 0 = 全都能解析；1 = 有坏 JSON（点名到行/列）；2 = 连是不是 git 仓库都判不了
 ```
 
@@ -61,6 +61,12 @@ jsonlint / jq 校验单个文件或一条流；这个扫一棵树、按退出码
 同一套思路做的，另外五个：`coverage-ratchet`、`git-guards`、`privacy-scan`、`spawn-safety`、`test-teeth`。
 
 装不装都不影响这个包单独工作；合起来正好是「一次提交该过的几道检查」——前面几道快、每次提交都该跑，后面几道要跑测试，放 CI。
+
+## 和 husky / lint-staged 怎么配合
+
+`husky` 管「什么时候跑」，`lint-staged` 管「只挑暂存文件」，都不判断什么算红 —— 那正是这个包干的事。
+
+典型接法：husky 的 `pre-commit` 里跑 `npx json-parse-gate`。判据不一样，就别硬塞进 lint-staged 那条命令里。
 
 ## 约定
 

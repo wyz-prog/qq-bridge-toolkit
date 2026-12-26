@@ -12,8 +12,8 @@
 ## 用法
 
 ```bash
-node src/privacy-scan.mjs --tracked-only
-node src/privacy-scan.mjs --staged   # 提交闸里用：只扫本笔暂存（ACMR），别会话的改动不算你的
+npx privacy-scan --tracked-only
+npx privacy-scan --staged   # 提交闸里用：只扫本笔暂存（ACMR），别会话的改动不算你的
 # 退出码 0 = 干净（暂存为空也算 0，提示「跳过」）；1 = 有命中；2 = 拿不到文件清单
 # 可选：--baseline=<file> 放行存量只拦新增；--update-baseline=<file> 重算存量指纹
 ```
@@ -63,6 +63,12 @@ gitleaks / truffleHog 挡的是**公司密钥**（AK、私钥、token），要�
 同一套思路做的，另外五个：`coverage-ratchet`、`git-guards`、`json-parse-gate`、`spawn-safety`、`test-teeth`。
 
 装不装都不影响这个包单独工作；合起来正好是「一次提交该过的几道检查」——前面几道快、每次提交都该跑，后面几道要跑测试，放 CI。
+
+## 和 husky / lint-staged 怎么配合
+
+`husky` 管「什么时候跑」，`lint-staged` 管「只挑暂存文件」，都不判断什么算红 —— 那正是这个包干的事。
+
+典型接法：husky 的 `pre-commit` 里跑 `npx privacy-scan`。判据不一样，就别硬塞进 lint-staged 那条命令里。
 
 ## 约定
 

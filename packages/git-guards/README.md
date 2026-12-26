@@ -11,18 +11,18 @@
 ## 用法
 
 ```bash
-node src/git-guards.mjs                # 跑全部五道（默认带 --staged）
-node src/git-guards.mjs --only=json      # 只跑某一道：eol|json|net-zero|change-risk|file-cap
-node src/git-guards.mjs --help           # 看完整说明
+npx git-guards                # 跑全部五道（默认带 --staged）
+npx git-guards --only=json      # 只跑某一道：eol|json|net-zero|change-risk|file-cap
+npx git-guards --help           # 看完整说明
 # 退出码 0 = 五道全过；1 = 至少一道拦下；2 = 参数不对或某道脚本缺失
 # 放进 pre-commit：echo 'npx git-guards' > .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
 
 # 也可以单跑某一道（参数与退出码各自独立）
-node src/eol-guard.mjs --staged
-node src/json-gate.mjs                   # --root=<公开仓> 额外审 examples
-node src/net-zero-gate.mjs --staged
-node src/change-risk-gate.mjs
-node src/file-cap-gate.mjs --staged
+npx git-guards --staged
+npx git-guards                   # --root=<公开仓> 额外审 examples
+npx git-guards --staged
+npx git-guards
+npx git-guards --staged
 ```
 
 ## 接口
@@ -67,6 +67,12 @@ husky / lint-staged 管的是**格式与 lint**（空格、分号、import 顺�
 同一套思路做的，另外五个：`coverage-ratchet`、`json-parse-gate`、`privacy-scan`、`spawn-safety`、`test-teeth`。
 
 装不装都不影响这个包单独工作；合起来正好是「一次提交该过的几道检查」——前面几道快、每次提交都该跑，后面几道要跑测试，放 CI。
+
+## 和 husky / lint-staged 怎么配合
+
+`husky` 管「什么时候跑」，`lint-staged` 管「只挑暂存文件」，都不判断什么算红 —— 那正是这个包干的事。
+
+典型接法：husky 的 `pre-commit` 里跑 `npx git-guards`。判据不一样，就别硬塞进 lint-staged 那条命令里。
 
 ## 约定
 
