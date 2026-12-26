@@ -91,6 +91,8 @@ let TEST_FILES = [
   'scripts/test-json-gate-nonrepo.mjs',
   // 2026-12-26：git-guards --only 空值/裸参/非法名必须 fail-fast 退出，不许静默跑全量；纯本地子进程，零网络零端口
   'scripts/test-git-guards-only.mjs',
+  // 2026-12-26：audit-models-live --align 与 --json 互斥，避免计划文本污染 JSON 输出；纯本地子进程，不真连 DSH
+  'scripts/test-audit-models-flags.mjs',
   // 2026-12-24：睡眠/挂起恢复后补一次聊天历史（11:50 他没被回的那条）
   'scripts/test-resume-catchup.mjs',
   // 2026-12-22：收尾口径守卫（他在这句道别之后又开口时，不得再注入「别再打招呼」）

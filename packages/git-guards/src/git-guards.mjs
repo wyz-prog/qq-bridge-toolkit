@@ -55,14 +55,16 @@ ${GATES.map((g) => `  node ${g.script}${g.args.length ? ' ' + g.args.join(' ') :
 
 const onlyArg = argv.find((a) => a.startsWith('--only='));
 const only = onlyArg ? onlyArg.slice('--only='.length) : '';
+// 两条参数错误提示都要列一遍闸名，提成一个常量：改闸名时只改一处，不会出现两条提示各说各的
+const GATE_NAMES = GATES.map((g) => g.name).join(' / ');
 // 显式传了 --only（含裸写 `--only` 或 `--only=` 空值）但没给闸名：参数错误，不能静默退化成跑全量
 const onlyProvided = argv.includes('--only') || Boolean(onlyArg);
 if (onlyProvided && !only) {
-  console.error(`✗ --only 缺少闸名：用法 --only=<名字>，可选：${GATES.map((g) => g.name).join(' / ')}`);
+  console.error(`✗ --only 缺少闸名：用法 --only=<名字>，可选：${GATE_NAMES}`);
   process.exit(2);
 }
 if (only && !GATES.some((g) => g.name === only)) {
-  console.error(`✗ 没有这道闸：${only}。可选：${GATES.map((g) => g.name).join(' / ')}`);
+  console.error(`✗ 没有这道闸：${only}。可选：${GATE_NAMES}`);
   process.exit(2);
 }
 
