@@ -1,0 +1,46 @@
+name: Bug report
+description: Something crashed, hung, or reported the wrong thing
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Three fields below are required because without them
+        we can only guess — and guessing costs you another round trip.
+  - type: input
+    id: package-version
+    attributes:
+      label: Package and version
+      description: Run `npm ls <package>` or check the version printed by `npx <package> --help`.
+      placeholder: privacy-scan 0.1.11
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Exact command you ran
+      description: Copy it verbatim, including flags and the directory you ran it from.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Full output and exit code
+      description: Paste everything, including the parts that look like noise. Then run `echo $LASTEXITCODE` (PowerShell) or `echo $?` (bash) and paste that too.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+    validations:
+      required: false
+  - type: input
+    id: environment
+    attributes:
+      label: OS and Node version
+      placeholder: Windows 11, Node 22.23.5
+    validations:
+      required: false
