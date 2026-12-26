@@ -1,5 +1,7 @@
 # coverage-ratchet
 
+[![npm](https://img.shields.io/npm/v/coverage-ratchet.svg?label=npm)](https://www.npmjs.com/package/coverage-ratchet) [![ci](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml)
+
 覆盖率棘轮：每个测试脚本单跑一次并记账，只允许覆盖率往上走；红了直接说清是哪个文件红了、是单跑红还是批内偶发。
 
 ## 谁需要它
