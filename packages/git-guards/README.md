@@ -1,5 +1,9 @@
 # git-guards
 
+[![npm](https://img.shields.io/npm/v/git-guards.svg?label=npm)](https://www.npmjs.com/package/git-guards) [![ci](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml)
+
+![git-guards 跑起来](https://github.com/wyz-prog/qq-bridge-toolkit/raw/main/packages/git-guards/demo.svg)
+
 五道 pre-commit 确定性闸：行尾统一（LF）、JSON 合法（含插件清单语义与公开仓 examples 一致性）、新增必须同步减负（net-zero）、改动风险必须可追溯（why/how 锚）、单文件体量与行数上限。一条命令跑完五道。
 
 ## 谁需要它
