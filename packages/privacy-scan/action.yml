@@ -1,0 +1,33 @@
+name: privacy-scan
+description: Scan tracked files for secrets and personal data before they reach a remote
+author: wyz-prog
+
+branding:
+  icon: eye-off
+  color: red
+
+inputs:
+  root:
+    description: Directory to scan, relative to the workspace
+    required: false
+    default: .
+  baseline:
+    description: Baseline file that lets existing hits through and blocks only new ones
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Scan for secrets and personal data
+      shell: bash
+      env:
+        SCAN_ROOT: ${{ inputs.root }}
+        SCAN_BASELINE: ${{ inputs.baseline }}
+      run: |
+        set -u
+        args=("--root=${SCAN_ROOT}")
+        if [ -n "${SCAN_BASELINE}" ]; then
+          args+=("--baseline=${SCAN_BASELINE}")
+        fi
+        node "${{ github.action_path }}/src/privacy-scan.mjs" "${args[@]}"
