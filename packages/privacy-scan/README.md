@@ -1,5 +1,9 @@
 # privacy-scan
 
+[![npm](https://img.shields.io/npm/v/privacy-scan.svg?label=npm)](https://www.npmjs.com/package/privacy-scan) [![ci](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml)
+
+![privacy-scan 跑起来](https://github.com/wyz-prog/qq-bridge-toolkit/raw/main/packages/privacy-scan/demo.svg)
+
 提交/发布前扫描本机私料：本机用户名、用户目录、QQ/群号、疑似凭据。零配置——规则从运行环境自动推断，不依赖你手写配置文件。
 
 ## 谁需要它
