@@ -7,6 +7,7 @@
 // 所以统一走这里：能定位就返回路径，定位不到就抛，调用方按失败处理（fail closed）。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
 
 const CANDIDATES = [
   'git',
@@ -49,6 +50,9 @@ export function gitBin(opts = {}) {
 export function repoRootOf(cwd = process.cwd()) {
   const r = spawnSync(gitBin(), ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
   if (r.status !== 0) return '';
-  return String(r.stdout || '').trim();
+  // git 在 Windows 上回的是正斜杠（D:/repo），下游 path.join 能吃但拼出来的字符串会混斜杠；
+  // 统一 resolve 成本平台本地的规范形态，调用方拿到的就一定是可直接比对的绝对路径。
+  const trimmed = String(r.stdout || '').trim();
+  return trimmed ? path.resolve(trimmed) : '';
 }
 
