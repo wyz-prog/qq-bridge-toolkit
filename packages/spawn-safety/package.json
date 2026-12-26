@@ -1,6 +1,6 @@
 {
   "name": "spawn-safety",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "子进程收口闸：找出运行期链路里会闪黑窗、会起一层 shell 的子进程调用，并拦住「会 git push 却连 --help 都不给」的脚本。零依赖，一条命令看结论。",
   "type": "module",
   "license": "MIT",
