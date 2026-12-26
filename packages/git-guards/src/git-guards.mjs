@@ -53,6 +53,16 @@ ${GATES.map((g) => `  node ${g.script}${g.args.length ? ' ' + g.args.join(' ') :
   process.exit(0);
 }
 
+// 2026-12-26（发布 git-guards@0.1.8 时被 publish-guard 抓到的真问题）：未知参数原来被静默忽略，
+// 敲错一个字母（--onlyy=json）就退化成长跑全五道，用户以为只跑一道、实际全跑，还看不出为什么。
+// 认不出来的参数一律报错——宁可停下让人改，也别按默认逻辑替他跑一遍。
+const KNOWN_ARGS = new Set(['--help', '-h', '--only']);
+const unknownArgs = argv.filter((a) => !KNOWN_ARGS.has(a) && !a.startsWith('--only='));
+if (unknownArgs.length) {
+  console.error(`✗ 不认识的参数：${unknownArgs.join(' ')}。可用：--only=<名字>、--help`);
+  process.exit(2);
+}
+
 const onlyArg = argv.find((a) => a.startsWith('--only='));
 const only = onlyArg ? onlyArg.slice('--only='.length) : '';
 // 两条参数错误提示都要列一遍闸名，提成一个常量：改闸名时只改一处，不会出现两条提示各说各的

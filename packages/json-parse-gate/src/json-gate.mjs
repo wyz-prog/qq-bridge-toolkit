@@ -60,6 +60,16 @@ if (argv.some((a) => a === '--help' || a === '-h' || a.startsWith('--help='))) {
   process.exit(0);
 }
 
+// 2026-12-26（发布 json-parse-gate@0.1.5 时被 publish-guard 抓到的真问题）：未知参数原来静默忽略，
+// 敲错一个字母（--roots=./ 或裸写 --root）就退化成「只查暂存」，用户以为全仓扫过了、其实没扫。
+// 语法错也要报错，别替用户按默认逻辑跑一遍。
+const KNOWN_JSON_ARGS = new Set(['--help', '-h', '--list']);
+const unknownJsonArgs = argv.filter((a) => !KNOWN_JSON_ARGS.has(a) && !a.startsWith('--help=') && !a.startsWith('--root='));
+if (unknownJsonArgs.length) {
+  console.error(`✗ 不认识的参数：${unknownJsonArgs.join(' ')}。可用：--root=<目录>、--list、--help`);
+  process.exit(2);
+}
+
 function git(args) {
   // stdio 必须显式给：不写的话子进程的 stderr 直通终端，git 自己的用法说明会整屏刷出来，
   // 把「到底哪一条 JSON 坏了」这个真结论挤到屏幕外。捕获后由调用方按需取 error.stderr。
