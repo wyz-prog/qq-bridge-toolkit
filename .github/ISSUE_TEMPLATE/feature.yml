@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest something the tool should do
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The most useful thing you can tell us is **the situation**, not the solution —
+        we may know a simpler way to get there.
+  - type: textarea
+    id: situation
+    attributes:
+      label: What are you actually trying to do?
+      description: Describe the real task, not the feature. "I need to stop secrets reaching CI" beats "add a --json flag".
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What do you do today instead?
+      description: Even "nothing, I skip it" is useful — it tells us how much the gap costs.
+    validations:
+      required: false
+  - type: textarea
+    id: idea
+    attributes:
+      label: If you have a shape in mind
+    validations:
+      required: false
