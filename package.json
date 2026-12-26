@@ -6,5 +6,5 @@
   "workspaces": [
     "packages/*"
   ],
-  "description": "一组零配置的 Git/测试门禁小工具，可以单独装，也可以整仓 clone。"
+  "description": "一组零配置的 Git/测试门禁小工具：npx 一行就能跑（首次会临时拉包，慢几秒），也可以单独装或整仓 clone。"
 }
