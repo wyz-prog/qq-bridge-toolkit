@@ -55,6 +55,12 @@ ${GATES.map((g) => `  node ${g.script}${g.args.length ? ' ' + g.args.join(' ') :
 
 const onlyArg = argv.find((a) => a.startsWith('--only='));
 const only = onlyArg ? onlyArg.slice('--only='.length) : '';
+// 显式传了 --only（含裸写 `--only` 或 `--only=` 空值）但没给闸名：参数错误，不能静默退化成跑全量
+const onlyProvided = argv.includes('--only') || Boolean(onlyArg);
+if (onlyProvided && !only) {
+  console.error(`✗ --only 缺少闸名：用法 --only=<名字>，可选：${GATES.map((g) => g.name).join(' / ')}`);
+  process.exit(2);
+}
 if (only && !GATES.some((g) => g.name === only)) {
   console.error(`✗ 没有这道闸：${only}。可选：${GATES.map((g) => g.name).join(' / ')}`);
   process.exit(2);

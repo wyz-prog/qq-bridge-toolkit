@@ -15,6 +15,22 @@ node src/mutation-smoke.mjs            # 全量
 node src/mutation-smoke.mjs --only=<目标>  # 单目标
 ```
 
+## 接口
+
+- test-teeth — 全量跑
+- --only=<目标> — 只跑一个目标
+- --json — 机器可读
+- --update — 重设基线
+- --help / -h — 打用法，什么都不做
+
+前置：需要 JS 解析器：npm i -D eslint --ignore-scripts 会带上 espree；没有解析器就不出数，会直说缺什么
+
+退出码：
+
+- 0 = 注入的变异全被杀掉
+- 1 = 有存活变异（说明测试没牙齿）
+- 2 = 环境不全（缺解析器 / 缺目标）
+
 ## 安装
 
 ```bash

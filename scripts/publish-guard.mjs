@@ -112,12 +112,41 @@ function helpCheck(pkgDir, pj) {
       out.push({ level: 'block', id: `bin 指向的文件不存在：${rel}`, where: pj.name });
       continue;
     }
-    const r = spawnSync(process.execPath, [abs, '--help'], { cwd: pkgDir, encoding: 'utf8', timeout: 60000 });
+    // 审查建议 8cb5e0d（两条收进一处）：①补 windowsHide，别在桌面弹黑窗（仓库 spawn 规范同 src/）；
+    // ②timeout / ENOENT 这类「根本没跑起来」原来和「跑起来了但退出码非 0」混在同一个分支，
+    // 报错只说 exit=null，看不出是被超时杀掉还是文件不是可执行的 —— 带上 r.error 的 code 才能定性。
+    const r = spawnSync(process.execPath, [abs, '--help'], { cwd: pkgDir, encoding: 'utf8', timeout: 60000, windowsHide: true });
     const text = `${r.stdout || ''}${r.stderr || ''}`.trim();
-    if (r.status !== 0) {
-      out.push({ level: 'block', id: `bin 敲 --help 没正常退出（exit=${r.status}）：${text.split('\n').slice(0, 2).join(' / ')}`, where: `${pj.name}/${rel}` });
+    // 建议 acecae4（收低）：两个失败分支各算一遍同样的「前两行」，提上来共用一次。
+    const tail = text.split('\n').slice(0, 2).join(' / ');
+    if (r.error) {
+      const code = r.error.code || r.error.message || 'unknown';
+      out.push({ level: 'block', id: `bin 敲 --help 根本没跑起来（${code}）：${rel}${tail ? `：${tail}` : ''}`, where: `${pj.name}/${rel}` });
+    } else if (r.status !== 0) {
+      out.push({ level: 'block', id: `bin 敲 --help 没正常退出（exit=${r.status}）：${tail}`, where: `${pj.name}/${rel}` });
     } else if (text.length < 20) {
       out.push({ level: 'block', id: 'bin 敲 --help 什么都没打（对外用户第一句就问用法，静默=不可用）', where: `${pj.name}/${rel}` });
+    }
+  }
+  return out;
+}
+
+/** ⑦ 未知参数必须非 0 退出，且要说一句人话：认不出来的 flag 不许静默按默认逻辑跑下去。 */
+function unknownFlagCheck(pkgDir, pj) {
+  const bins = typeof pj.bin === 'string'
+    ? [pj.bin]
+    : (pj.bin && typeof pj.bin === 'object' ? Object.values(pj.bin) : []);
+  const out = [];
+  const BOGUS = '--pg-unknown-flag-probe';
+  for (const rel of bins) {
+    const abs = path.join(pkgDir, rel);
+    if (!fs.existsSync(abs)) continue; // ③ 与 ⑥ 已经报过「文件不在/跑不起来」
+    const r = spawnSync(process.execPath, [abs, BOGUS], { cwd: pkgDir, encoding: 'utf8', timeout: 60000 });
+    const text = `${r.stdout || ''}${r.stderr || ''}`.trim();
+    if (r.status === 0) {
+      out.push({ level: 'block', id: `bin 对未知参数 ${BOGUS} 静默当没看见（exit 0）：认不出来的参数必须报错，否则用户敲错一个字母就会按默认逻辑跑一遍`, where: `${pj.name}/${rel}` });
+    } else if (!text) {
+      out.push({ level: 'block', id: `bin 对未知参数 ${BOGUS} 非 0 退出但一句话没说（exit=${r.status}）：至少要打一句「不认识这个参数」`, where: `${pj.name}/${rel}` });
     }
   }
   return out;
@@ -160,6 +189,12 @@ function scanOne(pkgDir) {
   //   C help 里自称内部脚本名（spawn-safety 写 node check-spawn-usage.mjs、json-parse-gate 写 json-gate），
   //     用户照着抄根本敲不出来。三种都过得了静态检查，只有真跑一次才现形。
   findings.push(...helpCheck(pkgDir, pj));
+
+  // ⑦ 未知参数不许静默（2026-12-25 补）。⑥ 管「敲 --help 会不会说话」，这一项管另一面：
+  // 敲了个**不认识的**参数，会不会照样按默认逻辑干下去。这正是「想先看用法、敲了 --help，
+  // 结果把全量推到公开仓」那类事故的同源根因——参数解析静默过滤未知项，剩下的默认值成立，
+  // 于是用户以为在问用法、程序以为在干活。判据：喂一个绝不存在的 flag，必须非 0 退出。
+  findings.push(...unknownFlagCheck(pkgDir, pj));
 
   // ④ 内容扫描（只扫会真的发出去的文件）
   const rules = contentRules();

@@ -62,6 +62,20 @@ const trackedOnly = args.includes('--tracked-only');
 const stagedOnly = args.includes('--staged');
 const asJson = args.includes('--json');
 
+// 2026-12-25：认不出来的参数一律报错退出，不许静默按默认逻辑跑。
+// 为什么：默认行为就是「扫全库」，用户敲错一个字母（比如 --stage、--base=）时静默忽略，
+// 结果要么白扫一遍要么根本没扫到他以为的范围——同样的事故在运维脚本上已经把全量推出去过。
+{
+  const KNOWN = ['--help', '-h', '--staged', '--tracked-only', '--json'];
+  const KNOWN_PREFIX = ['--baseline=', '--update-baseline=', '--root='];
+  const bad = args.filter((a) => a.startsWith('-') && !KNOWN.includes(a) && !KNOWN_PREFIX.some((p) => a.startsWith(p)));
+  if (bad.length) {
+    console.error(`privacy-scan：不认识这些参数 → ${bad.join(' ')}`);
+    console.error('用法：privacy-scan [--staged|--tracked-only] [--baseline=<文件>] [--update-baseline=<文件>] [--root=<目录>] [--json] [--help]');
+    process.exit(2);
+  }
+}
+
 // 默认规则：即使没有 privacy-rules.json 也能挡住最常见的一类泄漏。
 const DEFAULT_RULES = {
   comment: '默认规则。请把 privacy-rules.json 加进 .gitignore（它含你的真实 QQ 号/路径），本文件是脱敏模板。',
@@ -71,7 +85,7 @@ const DEFAULT_RULES = {
     // 2026-13 修正：QQ 号就是纯数字，而 isNoise 把纯数字当噪音 ⇒ 这条规则以前**永远不生效**。
     // 但裸数字在源码里遍地（604800000 这种 9 位常量会把闸门冲垮），所以改成"带上下文才算"：
     // 命中值前 24 个字符里必须出现「群/QQ/号/账号」这类提示词。
-    { name: 'QQ 号/群号（9-10 位连续数字）', pattern: '(?<![0-9])[1-9][0-9]{8,9}(?![0-9])', flags: '', needsContext: '(?:群|QQ|qq|号|账号|uin|private)', allowPlainDigits: true },
+    { name: 'QQ 号/群号（9-10 位连续数字）', pattern: '(?<![0-9])[1-9][0-9]{8,9}(?![0-9])', flags: '', needsContext: '(?:群|QQ|qq|号|账号|uin|private|group)', allowPlainDigits: true },
     // 真实凭据是**高熵**的；`dea3ce8c408a...` 这种 40 位全 hex 是 git commit SHA，
     // 报它属于纯粹的噪音（会让整个扫描被无视）。所以只报"含非 hex 字符的长串"。
     { name: '疑似令牌/密钥（高熵串）', pattern: '(?<![0-9a-zA-Z])[0-9a-zA-Z_-]{32,}(?![0-9a-zA-Z])', flags: '', requireNonHex: true },

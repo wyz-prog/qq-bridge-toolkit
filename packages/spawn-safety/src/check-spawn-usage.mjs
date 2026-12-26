@@ -20,6 +20,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const argv = process.argv.slice(2);
+// 2026-12-25：认不出来的参数一律报错退出。这里的位置参数是「项目根」，所以只要以 - 开头、
+// 又不在已知开关里，就是敲错了（--jsonn / --udpate 这类）——静默忽略会让它扫错目录还报「干净」。
+{
+  const KNOWN = ['--help', '-h', '--json', '--update'];
+  const bad = argv.filter((a) => a.startsWith('-') && !KNOWN.includes(a));
+  if (bad.length) {
+    console.error(`spawn-safety：不认识这些参数 → ${bad.join(' ')}`);
+    console.error('用法：spawn-safety [--json] [--update] [--help] [<项目根>]');
+    process.exit(2);
+  }
+}
 const argRoot = argv.find((a) => !a.startsWith('--'));
 const ROOT = argRoot && fs.existsSync(path.join(argRoot, 'src'))
   ? path.resolve(argRoot)

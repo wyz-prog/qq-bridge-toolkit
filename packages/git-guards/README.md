@@ -25,6 +25,19 @@ node src/change-risk-gate.mjs
 node src/file-cap-gate.mjs --staged
 ```
 
+## 接口
+
+- git-guards — 跑全部五道（依次执行，前一道拦下就停）
+- --only=eol|json|net-zero|change-risk|file-cap — 只跑其中一道
+- --help — 看说明
+- 单跑某一道：eol-guard / json-gate / net-zero-gate / change-risk-gate / file-cap-gate，参数与退出码各自独立
+
+退出码：
+
+- 0 = 全部通过
+- 1 = 至少一道拦下（会打印是哪道、为什么）
+- 2 = 参数不对，或某个闸脚本缺失
+
 ## 安装
 
 ```bash

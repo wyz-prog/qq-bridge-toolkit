@@ -16,6 +16,20 @@ node src/coverage-gate.mjs --json --tests=scripts/test-a.mjs,scripts/test-b.mjs
 # 不给 --tests 时用包内置清单（那是本仓自己的测试集，外部仓库请显式传）
 ```
 
+## 接口
+
+- coverage-ratchet --tests=<a.mjs,b.mjs> — 指定要跑的测试（外部仓库必给）
+- --root=<仓库根> — 指定仓库根（默认脚本所在仓库）
+- --json — 末行输出 JSON 判定
+- --update — 重设基线（首次接入跑一次）
+- --help / -h — 打用法，什么都不做
+
+退出码：
+
+- 0 = 达标（首次无基线时的说明性通过也算 0）
+- 1 = 有文件退步
+- 2 = 参数或环境不对
+
 ## 安装
 
 ```bash

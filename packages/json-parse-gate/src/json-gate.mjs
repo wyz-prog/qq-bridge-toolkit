@@ -283,11 +283,23 @@ for (const t of targets) {
     bad.push(`${t.rel}：${e.message}${locate(body, e)}`);
     continue;
   }
+  // 合法 JSON 的 null 也要拦：否则下面 doc.version / doc.files 直接读属性抛 TypeError（null 上取属性），
+  // 崩在闸里而不是报一条可读的坏 JSON。
+  if (doc === null) {
+    bad.push(`${t.rel}: JSON 内容是 null，读不到 version/entry/files`);
+    continue;
+  }
   // 2026-12-24 并入（原来在 scripts/manifest-json-gate.mjs，那个文件已删）：
   // 插件清单光「能解析」不够——oss-export 要按 files 拷源文件、按 entry 找入口，
   // 缺了是 ENOENT / 导出包里没入口。这类语义错误只在导出时才现形，所以要提到提交前。
   const m = /^plugins\/([^/]+)\/manifest\.json$/.exec(t.rel);
   if (!m) continue;
+  // manifest 必须是对象：数组/字符串/数字/bool 都不是清单，读 version/entry/files 要么误判要么崩。
+  // 不放通用判空处：仓内有 4 个入库 JSON 根就是数组（契约/样本/基线），不能一视同仁拦掉。
+  if (Array.isArray(doc) || typeof doc !== 'object') {
+    bad.push(`${t.rel}: manifest 必须是对象，实际是数组/原始值，读不到 version/entry/files`);
+    continue;
+  }
   const base = rootArg ? path.resolve(rootArg) : process.cwd();
   if (!doc.version) bad.push(`${t.rel}: 缺 version（导出器要把版本号写进 package.json）`);
   if (!doc.entry) bad.push(`${t.rel}: 缺 entry（导出后包内没有入口文件）`);

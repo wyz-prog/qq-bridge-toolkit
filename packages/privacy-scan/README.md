@@ -18,6 +18,22 @@ node src/privacy-scan.mjs --staged   # 提交闸里用：只扫本笔暂存（AC
 # 可选：--baseline=<file> 放行存量只拦新增；--update-baseline=<file> 重算存量指纹
 ```
 
+## 接口
+
+- privacy-scan — 扫全库跟踪文件（默认）
+- --staged — 只扫本笔暂存（提交闸里用；别会话的改动不算你的）
+- --tracked-only — 同上，显式写法
+- --baseline=<文件> — 放行存量、只拦新增
+- --update-baseline=<文件> — 重算存量指纹
+- --root=<目录> — 扫别的目录（典型：公开副本的实物）
+- --help / -h — 打用法，什么都不做
+
+退出码：
+
+- 0 = 干净（暂存为空也算 0，会提示跳过）
+- 1 = 有命中
+- 2 = 拿不到文件清单
+
 ## 安装
 
 ```bash

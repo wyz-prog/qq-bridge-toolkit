@@ -74,8 +74,23 @@ const BASELINE = process.env.COVERAGE_BASELINE
  * 注意别把需要起 MCP/DSH 才能跑的测试放进来（如 test-qq-model-view.mjs 里那条要连本地 API 的用例）。
  */
 let TEST_FILES = [
+  // 2026-12-25：发布前硬闸直测（它一静默变绿，私料就直接进 registry，事后只能 unpublish）。
+  // 加进来的原因不只是「该跑」——它在这之前就红着没人知道：publish-guard 后来加了
+  // 「bin 敲 --help 必须打得出用法」「认不出的参数必须非 0 退出」两道检查，夹具没跟上，
+  // 「干净包应放行」那条永久红，而它不在任何批跑清单里。没 npm 的环境它会自己 SKIP 退出 0。
+  'scripts/test-publish-guard.mjs',
+  // 2026-12-25：公开包接口表防漂（六个 manifest 的 cli/exitCodes 必须与源文件对得上）——
+  // 纯本地静态检查，零网络零端口。cac58e47 那笔先走 test-registry-allow 豁免（同笔新增文件
+  // 会被 registered-paths 判「被点名但没入库」），这一笔转正。
+  'scripts/test-manifest-cli.mjs',
+  // 2026-12-25：端口探测三态（超时不许当「端口空着」）—— 自己起 127.0.0.1 随机端口，不依赖外部进程。
+  // 上一笔（ffcc421b）先走 test-registry-allow 豁免，因为 registered-paths-tracked-check 只认主索引
+  // 已跟踪的文件，同笔「新增测试 + 在 coverage-gate 点名」必被误判；这一笔才是它的真归属。
+  'scripts/test-proxy-guard-port.mjs',
   // 2026-12-24：json-gate 在没有 git 仓时不许假装通过（裸装实测把 git 用法刷满屏且退出码不是 2）
   'scripts/test-json-gate-nonrepo.mjs',
+  // 2026-12-26：git-guards --only 空值/裸参/非法名必须 fail-fast 退出，不许静默跑全量；纯本地子进程，零网络零端口
+  'scripts/test-git-guards-only.mjs',
   // 2026-12-24：睡眠/挂起恢复后补一次聊天历史（11:50 他没被回的那条）
   'scripts/test-resume-catchup.mjs',
   // 2026-12-22：收尾口径守卫（他在这句道别之后又开口时，不得再注入「别再打招呼」）
@@ -240,6 +255,7 @@ let TEST_FILES = [
   'scripts/test-offline-rollup.mjs', // offline-rollup-lib.js 96.17%
   'scripts/test-diary-attribution.mjs', // diary-attribution-check.js 93.18%
   'scripts/test-autonomous-interest.mjs', // autonomous-interest-lib.js 56.41%
+  'scripts/test-autonomous-attempt.mjs', // recordAttempt 失败尝试入经历账（2026-12-25）
   'scripts/test-diary-single-book.mjs', // scene-diary.js 82.95%
   'scripts/test-console-routes-memory.mjs', // console-routes-social-memory.js 96.20%
   'scripts/test-tier-chat.mjs', // bailian-api.js 79.09%
@@ -313,6 +329,7 @@ let TEST_FILES = [
   'scripts/test-micro-factories-batch32.mjs', // 10 个工厂（文件发送/凌晨日记唤醒/图片取回/媒体取回/看图描述/视觉工作档/唤醒排程/回合模型切换/灵犀探测/Qoder 探测）
   'scripts/test-batch-99-101.mjs', // fetchOneBotImage 直测：CDN URL/get_image/base64/本地文件/坏名过滤全分支（bridge-onebot-image）
   'scripts/test-self-sent-image.mjs', // 自己发过的本地图取回：isSafeSelfMediaPath 白名单 + fetchOneBotImage 本地路径口（bridge-is-safe-local-media-path / bridge-onebot-image）
+  'scripts/test-media-video-bytes.mjs', // 静态契约：safe-fetch 图片/字节双出口、视频分支走 safeFetchRawBuffer、stage-15 装配传参、/api/video/ 白名单（bridge-onebot-image / bridge-stage-15 / console-route-table）
   'scripts/test-micro-factories-batch33.mjs', // 10 个工厂（断线实话/收图自动识图/换会话抄尾巴/降级链推进/桌面失败回传/复读换角度/Agnes 生图/图片转文字/额度台账对账/表情收藏落盘）
   'scripts/test-micro-factories-batch34.mjs', // 10 个工厂（自造表情/记忆排版/出站统一口/主动巡检排期/促销插档/额度见底处理/网关用途 key/200 假成功识别/退出清理清单/画面指纹）
   'scripts/test-micro-factories-batch35.mjs', // 10 个工厂（重启审计/身份校验/白名单读写/生活切片/日记注入/社会状态端点/每日摘要/测试发送/视频转 GIF/识图选档）

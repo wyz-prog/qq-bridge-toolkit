@@ -29,6 +29,19 @@ node src/check-spawn-usage.mjs <项目根>      # 扫别的项目（该目录下
 # 在不干活的情况下被问明白：--help 只打用法并 exit 0，--dry-run 只算不做。
 ```
 
+## 接口
+
+- spawn-safety — 扫 <项目根>/src 的子进程调用，报 shell:true 与「基线外新增缺 windowsHide」
+- --json — 机器可读输出（含 outbound 列表）
+- --update — 把当前所有缺 windowsHide 的调用点写成基线（首次用时跑一次）
+- --help — 打用法
+- <项目根> — 扫别的项目（给一个含 src/ 的目录）
+
+退出码：
+
+- 0 = 过（可能带提示）
+- 1 = 有红
+
 ## 安装
 
 ```bash
