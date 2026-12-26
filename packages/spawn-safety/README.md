@@ -29,6 +29,16 @@ npx spawn-safety <项目根>      # 扫别的项目（该目录下要有 src/）
 # 在不干活的情况下被问明白：--help 只打用法并 exit 0，--dry-run 只算不做。
 ```
 
+## 跑一下会看到什么
+
+```console
+$ spawn-safety .
+[check-spawn-usage] src 子进程调用 1 处；shell:true 1；缺隐藏基线内 0
+  ✗ 1 处 shell:true（运行期不该起 shell）：
+    src/run.mjs:2  spawn
+# 退出码 1。它连文件行号一起点名，不用你自己回去找
+```
+
 ## 接口
 
 - spawn-safety — 扫 <项目根>/src 的子进程调用，报 shell:true 与「基线外新增缺 windowsHide」

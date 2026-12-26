@@ -18,6 +18,15 @@ npx json-parse-gate --help                # 只打用法
 # 退出码 0 = 全都能解析；1 = 有坏 JSON（点名到行/列）；2 = 连是不是 git 仓库都判不了
 ```
 
+## 跑一下会看到什么
+
+```console
+$ json-parse-gate --root=demo
+json-gate: ✗ 1 处问题（坏的东西会一路坏到用户手里才炸）
+  - package.json：Expected ',' or '}' after property value in JSON at position 17 (line 1 column 18)（第 1 行第 18 列）
+# 退出码 1。干净时是「✓ 6 个 JSON 文件都能解析」
+```
+
 ## 接口
 
 - json-parse-gate — 只查 git 暂存区里改动的 JSON（提交前一步）

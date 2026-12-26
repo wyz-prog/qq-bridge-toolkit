@@ -18,6 +18,16 @@ npx privacy-scan --staged   # 提交闸里用：只扫本笔暂存（ACMR），�
 # 可选：--baseline=<file> 放行存量只拦新增；--update-baseline=<file> 重算存量指纹
 ```
 
+## 跑一下会看到什么
+
+```console
+$ privacy-scan --root=demo
+[privacy-scan] ❌ 新增 3 处问题：
+  - [content] 本机用户目录（正/反斜杠都认，运行环境自动注入） → README.md  （命中片段：C:\Use…）
+  - [content] 本机绝对路径（Windows 用户目录） → README.md  （命中片段：C:\Use…）
+# 退出码 1：有命中。干净时是「✅ 没有新增敏感信息。」
+```
+
 ## 接口
 
 - privacy-scan — 扫全库跟踪文件（默认）

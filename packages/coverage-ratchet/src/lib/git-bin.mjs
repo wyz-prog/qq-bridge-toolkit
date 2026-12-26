@@ -36,3 +36,19 @@ export function gitBin(opts = {}) {
   }
   throw new Error(`找不到可用的 git（试过：${list.join(' / ')}）；设 GIT_BIN 指过去，别让判据静默空转`);
 }
+
+/**
+ * 当前目录属于哪个 git 仓库的根（取不到返回空串）。
+ *
+ * 2026-12-27（发布 git-guards 后实测发现）：五道闸里有三道把仓根写成
+ * 「脚本自己所在目录的上一级」。在主仓内跑是对的，但装成 npm 包后上一级是
+ * node_modules/git-guards，不是用户的仓库 —— `npx git-guards` 会直接崩在
+ * git diff（fatal: not a git repository），而包页面上承诺的是「装了就拦」。
+ * 改为先问 git 这个工作目录属于哪个仓，问不到再由调用方退回脚本相对位置。
+ */
+export function repoRootOf(cwd = process.cwd()) {
+  const r = spawnSync(gitBin(), ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+  if (r.status !== 0) return '';
+  return String(r.stdout || '').trim();
+}
+

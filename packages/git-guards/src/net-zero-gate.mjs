@@ -20,9 +20,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { gitBin } from './lib/git-bin.mjs';
+import { gitBin, repoRootOf } from './lib/git-bin.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// 仓根：先问 git，问不到才退回脚本相对位置（装成 npm 包时脚本上一级是 node_modules/<包名>）
+const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = repoRootOf() || SCRIPT_ROOT;
 const LIST_ONLY = process.argv.includes('--list');
 
 function git(args) {

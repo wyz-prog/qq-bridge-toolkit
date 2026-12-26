@@ -25,6 +25,16 @@ npx git-guards
 npx git-guards --staged
 ```
 
+## 跑一下会看到什么
+
+```console
+$ git-guards            # 在一个正在提交的仓库里
+json-gate: 本笔没有 JSON 文件，跳过
+✓ 本笔没有净增代码文件（改/删/搬都不算净增）
+✓ git-guards：5 道全过
+# 退出码 0。任何一道拦下就停在那道，并说清是哪道、为什么
+```
+
 ## 接口
 
 - git-guards — 跑全部五道（依次执行，前一道拦下就停）

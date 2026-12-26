@@ -1,6 +1,6 @@
 {
   "name": "coverage-ratchet",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "覆盖率棘轮：每个测试脚本单跑一次并记账，只允许覆盖率往上走；红了直接说清是哪个文件红了、是单跑红还是批内偶发。",
   "type": "module",
   "license": "MIT",

@@ -31,17 +31,21 @@ npx git-guards              # 五道提交前检查合成一条，退出码判�
 
 ## 串起来正好是一条链
 
-一次提交从「改完」到「推上去」，正好经过这六道：
+一次提交从「改完」到「推上去」，正好经过这六道。下面这段可以直接复制进终端：
 
-```
+```bash
 git add .
-privacy-scan     别把私料带上
-git-guards       别把仓库形状搞坏
-json-parse-gate  别把坏 JSON 交上去
-coverage-ratchet 覆盖率只许涨
-test-teeth       测试真能咬人
-spawn-safety     子进程别闪窗、别乱推
+# 每次提交都跑（快）：
+npx privacy-scan      # 别把私料带上
+npx git-guards        # 别把仓库形状搞坏
+npx json-parse-gate   # 别把坏 JSON 交上去
+# 放到 CI 或发版前（慢，要跑测试）：
+npx coverage-ratchet  # 覆盖率只许涨
+npx test-teeth        # 测试真能咬人
+npx spawn-safety      # 子进程别闪窗、别乱推
 ```
+
+前三道是 `npm i -D` 装了才有 `npx`；没装也能用 `npx` 临时拉（首次会慢几秒）。
 
 装一个就多一道检查，不影响别的；全装上也不互相拖累——谁挂了都不会让别的不跑。
 

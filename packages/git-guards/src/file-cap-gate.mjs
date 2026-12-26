@@ -31,14 +31,16 @@
  *   node scripts/file-cap-gate.mjs --staged     # 只看暂存区（给 pre-commit 用，秒级）
  */
 import { spawnSync } from 'node:child_process';
-import { gitBin } from './lib/git-bin.mjs';
+import { gitBin, repoRootOf } from './lib/git-bin.mjs';
 const GIT_BIN = gitBin();
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// 仓根：先问 git，问不到才退回脚本相对位置（装成 npm 包时脚本上一级是 node_modules/<包名>）
+const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = repoRootOf() || SCRIPT_ROOT;
 const BASELINE = path.join(ROOT, 'scripts', 'file-cap-baseline.json');
 // git 里认的路径（相对仓库根），提交口拿 `git show :<path>` 取暂存版内容要用它
 const BASELINE_REL = 'scripts/file-cap-baseline.json';
