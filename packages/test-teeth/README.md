@@ -1,5 +1,7 @@
 # test-teeth
 
+[![npm](https://img.shields.io/npm/v/test-teeth.svg?label=npm)](https://www.npmjs.com/package/test-teeth) [![ci](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml)
+
 变异冒烟：抽一批目标逐个注入小变异，看测试能不能杀掉；杀不掉就是测试没牙齿。支持白名单豁免与批内串扰单跑复验。
 
 ## 谁需要它
