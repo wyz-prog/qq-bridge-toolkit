@@ -17,7 +17,7 @@
 //   node scripts/check-spawn-usage.mjs --update
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const argv = process.argv.slice(2);
 // 2026-12-25：认不出来的参数一律报错退出。这里的位置参数是「项目根」，所以只要以 - 开头、
@@ -150,6 +150,27 @@ function inspectFile(file) {
   return hits;
 }
 
+// 判源码里是否出现 git push 的参数项。2026-12-26 补盲区：原正则只认 push 后跟逗号，
+// 数组末项 `['-C', repo, 'push']` 或行尾写法不命中会漏掉；点调用 `arr.push(` 前面是点，
+// 引号紧贴 push 天然不命中，无需额外排除。
+function isPushCommand(src) {
+  return /['"]push['"]\s*(?:,|\]|$)/m.test(src) && /\bgit\b/.test(src);
+}
+
+function outboundHits(dir = path.join(ROOT, 'scripts')) {
+  const hits = [];
+  for (const f of walk(dir)) {
+    if (!f.endsWith('.mjs')) continue;
+    const src = fs.readFileSync(f, 'utf8');
+    if (!isPushCommand(src)) continue;
+    const dry = /--dry-run|--no-push|NO_PUSH/.test(src);
+    const help = /--help/.test(src);
+    if (!dry || !help) hits.push({ file: path.relative(ROOT, f).replace(/\\/g, '/'), dry, help });
+  }
+  return hits;
+}
+
+function main() {
 const files = walk(path.join(ROOT, 'src'));
 let all = [];
 for (const f of files) {
@@ -196,19 +217,6 @@ const summary = { total: all.length, shellTrue: shellTrue.length, baseline: know
 // 判据只认「git 子进程参数里带 push」的文件——数组的 `arr.push(x)` 前面是点，不会命中。
 // 这类文件必须同时具备：①dry-run 类出口（--dry-run / --no-push / NO_PUSH）
 // ②--help 只打用法并 exit 0。存量两个（public-push / mirror-push）都已修齐，所以这是零基线闸。
-function outboundHits() {
-  const hits = [];
-  for (const f of walk(path.join(ROOT, 'scripts'))) {
-    if (!f.endsWith('.mjs')) continue;
-    const src = fs.readFileSync(f, 'utf8');
-    if (!/['"]push['"]\s*,/.test(src)) continue;
-    if (!/\bgit\b/.test(src)) continue;
-    const dry = /--dry-run|--no-push|NO_PUSH/.test(src);
-    const help = /--help/.test(src);
-    if (!dry || !help) hits.push({ file: path.relative(ROOT, f).replace(/\\/g, '/'), dry, help });
-  }
-  return hits;
-}
 const outbound = outboundHits();
 
 if (asJson) {
@@ -240,3 +248,9 @@ if (outbound.length) {
   console.log('  ✓ 会 git push 的脚本全部都有 dry-run 与 --help 出口');
 }
 process.exit(bad ? 1 : 0);
+}
+
+// 直接命令行跑才执行扫描；被测试 import 时只取导出的纯判定函数，不触发扫描与退出。
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+
+export { isPushCommand, outboundHits };

@@ -445,8 +445,16 @@ function isNoise(value, rule) {
   // 规则源码/模板：命中值本身带正则结构（`[^/\s:@]+` 这类），不可能是一个真的带凭据 URL。
   // 现场：scripts/privacy-scan.mjs 被导出到公开仓时，"带凭据的 URL"规则命中它自己的正则字面量 3 次。
   if (/^https?:/i.test(value) && /[[\](){}^$\\*+]/.test(value)) return true;
-  // 占位示例：文档里必然要写 `https://user:pass@host` 这种模板，用户名段是 user/token 这类通名就不是真凭据。
-  if (/^https?:\/\/(?:user|username|usr|login|token|key|your[-_]?\w+):/i.test(value)) return true;
+  // 占位示例：文档里必然写 `https://user:pass@host` 模板。用户名段是 user/token 这类通名时，
+  // 只有口令段也是占位/低熵才吞；口令段若是混大小写+数字的高熵真凭据，不能按占位噪音放掉。
+  const credUser = value.match(/^https?:\/\/([^/\s:@]+):([^/\s:@]+)@/i);
+  if (credUser && /^(?:user|username|usr|login|token|key|your[-_]?\w+)$/i.test(credUser[1])) {
+    const pw = credUser[2];
+    // 纯长 hex 串也是常见 API key 形态（32 位 hex token），不算占位；其余要求混大小写+数字高熵。
+    const hexLong = /^[0-9a-f]{16,}$/i.test(pw);
+    const realLike = hexLong || (/[a-z]/.test(pw) && /[A-Z]/.test(pw) && /[0-9]/.test(pw) && pw.length >= 8);
+    if (!realLike) return true;
+  }
   // QQ/群号规则要的正是纯数字，别按"纯数字噪音"挡掉（上下文已在调用处卡过）。
   if (rule.allowPlainDigits && /^[1-9][0-9]{8,9}$/.test(value)) return false;
   if (rule.requireNonHex && /^[0-9a-f]+$/i.test(value)) return true;

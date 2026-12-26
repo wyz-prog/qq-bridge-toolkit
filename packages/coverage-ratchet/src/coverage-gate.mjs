@@ -93,11 +93,17 @@ let TEST_FILES = [
   'scripts/test-git-guards-only.mjs',
   // 2026-12-26：audit-models-live --align 与 --json 互斥，避免计划文本污染 JSON 输出；纯本地子进程，不真连 DSH
   'scripts/test-audit-models-flags.mjs',
+  // 2026-12-26：导出物必须带上 publish-guard 与 privacy-scan（含 lib 依赖），发布闸⑤层不断链；临时目录跑一次导出
+  'scripts/test-oss-export-guard-deps.mjs',
+  // 2026-12-26：出站 push 判据补数组末项/行尾写法盲区，点调用与无 git 不命中；临时目录注入
+  'scripts/test-check-spawn-usage.mjs',
   // 2026-12-24：睡眠/挂起恢复后补一次聊天历史（11:50 他没被回的那条）
   'scripts/test-resume-catchup.mjs',
   // 2026-12-22：收尾口径守卫（他在这句道别之后又开口时，不得再注入「别再打招呼」）
   'scripts/test-closing-guard.mjs',
   'scripts/test-console-static.mjs',
+  // 2026-12-26：两条静态 JS 路由读盘抛错时不得二次写头（HEADERS_SENT）
+  'scripts/test-console-static-headers-sent.mjs',
   // 2026-12-24：调研闸「验笔迹」——编造的 quote 必须被拒
   'scripts/test-recon-gate-strict.mjs',
   'scripts/test-md-to-plain.mjs',
@@ -113,6 +119,10 @@ let TEST_FILES = [
   'scripts/test-accounts-claim-routes.mjs',
   // 12-14：accounts-overview 的 35 条直测（748 行的只读汇总端点，之前只靠变异口径看见）
   'scripts/test-console-routes-accounts-overview.mjs',
+  // 12-27：控制台提速线的两份直测。先豁免入库（registered-paths 只认已跟踪文件），
+  // 本笔转正——耗时聚合是纯函数、SWR 只断言不依赖库内容的口径，都快且无外部依赖。
+  'scripts/test-console-route-timing.mjs',
+  'scripts/test-library-swr.mjs',
   'scripts/test-model-prices.mjs',
   'scripts/test-md-to-plain-edges.mjs',
   // 12-11 下半场：补分支。行覆盖已经很高、但"配置写错/存盘失败"这些分支没走过，
@@ -522,6 +532,15 @@ let TEST_FILES = [
   // 顺带 import 出来的边角料——别人改一句文案（9ab3f3ea +6/-1）就把行覆盖率拽下来，
   // 本地单跑这个测试明明 100%。测试存在却没被算，是清单漏登记，不是测试不够。
   'scripts/test-outreach-gate.mjs',
+  // 2026-12-27：发送幂等账本的写入时机。两处发送链路曾在 await 之前就落账，
+  // 失败也占位 → 之后任何重试都被当成『近期已发过同句』永久拦下（发消息不回）。
+  'scripts/test-send-ledger-order.mjs',
+  // 2026-12-27：入站必须自带来源（kind 取值 private / group），以及「这条是不是机器播报」的标记 fromNotice。
+  // 原来唯一入站口没标这两样，电脑侧通知混进来后和用户发言完全一样。
+  'scripts/test-inbound-kind-source.mjs',
+  // 2026-12-27：断连观测的 5 个场景（抖动 / 进程内长断 / 电脑休眠跨进程 / 跨进程短断 / 不重放）。
+  // 原来只测同一进程内存里的 downAt → noteDshUp，而最长的断档（电脑睡 9.5 小时、桥接重启）恰恰不在这条路上。
+  'scripts/test-outage-cross-restart.mjs',
 ];
 
 // 外部注入的清单在这里生效（解析与理由见文件头 TESTS_OVERRIDE 那段）。

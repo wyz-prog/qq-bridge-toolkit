@@ -58,7 +58,9 @@ function contentRules() {
   rules.push({ id: '密钥前缀', re: /\b(?:sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|npm_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})/g });
   rules.push({ id: '私钥块', re: /-----BEGIN (?:RSA |OPENSSH |EC |PGP )?PRIVATE KEY-----/g });
   rules.push({ id: 'npm token 赋值', re: /_authToken\s*=\s*\S+/g });
-  rules.push({ id: '内网地址', re: /\b(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|127\.0\.0\.1:\d{2,5})\b/g });
+  // 只拦 RFC1918 私网段；127.0.0.1/localhost 是回环、不含任何可归属身份信息，社区 secret 扫描同口径
+  // （snagsniffer：private ranges included, except loopback ... which name no host anyone owns），文档示例里常见，不再误拦。
+  rules.push({ id: '内网地址', re: /\b(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3})\b/g });
   // 只拦"含个人标识"的路径：盘符本身不是私料（社区同口径——D:\tools\git.exe 这种工具候选路径
   // 既不含用户名也不含个人目录，写死它是环境约定，不是泄漏）。真正的私料是带用户名的
   // C:\Users\<用户名>\…，那一类已由上面的「本机用户目录」「本机用户名」两条动态规则拦住。
