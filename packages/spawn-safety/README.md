@@ -1,5 +1,9 @@
 # spawn-safety
 
+[![npm](https://img.shields.io/npm/v/spawn-safety.svg?label=npm)](https://www.npmjs.com/package/spawn-safety) [![ci](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml)
+
+![spawn-safety 跑起来](https://github.com/wyz-prog/qq-bridge-toolkit/raw/main/packages/spawn-safety/demo.svg)
+
 子进程收口闸：找出运行期链路里会闪黑窗、会起一层 shell 的子进程调用，并拦住「会 git push 却连 --help 都不给」的脚本。零依赖，一条命令看结论。
 
 ## 谁需要它
