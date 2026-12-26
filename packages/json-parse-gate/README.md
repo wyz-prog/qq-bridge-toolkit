@@ -1,5 +1,9 @@
 # json-parse-gate
 
+[![npm](https://img.shields.io/npm/v/json-parse-gate.svg?label=npm)](https://www.npmjs.com/package/json-parse-gate) [![ci](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/wyz-prog/qq-bridge-toolkit/actions/workflows/ci.yml)
+
+![json-parse-gate 跑起来](https://github.com/wyz-prog/qq-bridge-toolkit/raw/main/packages/json-parse-gate/demo.svg)
+
 JSON 校验闸：扫一棵树里所有 .json，坏一个就点名到行列并按退出码判红。零依赖，能直接放进 CI 一步。
 
 ## 谁需要它
