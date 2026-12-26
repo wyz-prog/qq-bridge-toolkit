@@ -1,6 +1,6 @@
 {
   "name": "test-teeth",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "变异冒烟：抽一批目标逐个注入小变异，看测试能不能杀掉；杀不掉就是测试没牙齿。支持白名单豁免与批内串扰单跑复验。",
   "type": "module",
   "license": "MIT",
