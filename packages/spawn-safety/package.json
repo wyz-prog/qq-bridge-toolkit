@@ -1,6 +1,6 @@
 {
   "name": "spawn-safety",
-  "version": "0.1.13",
+  "version": "0.1.15",
   "description": "Find child-process calls that pop console windows or spawn a shell, before they ship.",
   "type": "module",
   "license": "MIT",

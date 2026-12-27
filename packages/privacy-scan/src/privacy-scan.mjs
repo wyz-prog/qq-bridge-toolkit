@@ -1,4 +1,11 @@
+#!/usr/bin/env node
 // 发布前隐私与敏感信息扫描（**离线、只读、不联网**）。
+//
+// 2026-12-27：首行必须是上面那行 shebang。它是 npm 包 `privacy-scan` 的 bin 本体，
+// npm 的 cmd-shim 靠首行 `#!` 决定 Windows 上的 .cmd/.ps1 shim 要不要带 node；
+// 没有 shebang 时生成的 shim 会直接执行 `privacy-scan.mjs` 本身，而 .mjs 不在 PATHEXT 里，
+// cmd 就把它交给 ShellExecute（本机当时落到 Trae）——表现是每跑一次 `npx privacy-scan`
+// 弹一次编辑器，脚本还什么都没干。别删这行。
 //
 // 为什么需要它：这个项目在一台真实机器上跑过，工作树里散落着真实 QQ 号、群号、本机绝对路径、
 // 令牌、以及个人化的人格卡内容。任何一次"忘了 gitignore 就直接推"都会把这些永久写进公开仓库历史
@@ -16,7 +23,8 @@
 // 规则来源：`scripts/privacy-rules.json`（可自己加；里面的值是**你机器上的真实标识**，不入库）。
 
 import fs from 'node:fs';
-import { gitBin } from './lib/git-bin.mjs';
+import { gitBin, repoRootOr, pkgNameOf } from './lib/git-bin.mjs';
+import { pickLang, MSG, ruleLabel } from './lib/privacy-lang.mjs';
 import { machineRules } from './lib/machine-rules.mjs';
 const GIT_BIN = gitBin();
 import path from 'node:path';
@@ -29,8 +37,26 @@ const argvOf = (n, d = null) => {
   const a = process.argv.slice(2).find((x) => x.startsWith(`--${n}=`));
   return a ? path.resolve(a.split('=').slice(1).join('=')) : d;
 };
-// --root= 扫别处（典型：镜像仓库镜像是"将要公开的内容"的实物，扫它才是真判据）。
-const ROOT = argvOf('root', path.resolve(__dirname, '..'));
+// 默认搜索根：主仓内沿用脚本相对位置（行为不变），装成 npm 包后改问「当前目录属于哪个仓」。
+// 2026-12-27 实测：原写法装成包后是 node_modules/privacy-scan —— 扫包自己，
+// 干净目录里放一行 `-----BEGIN … PRIVATE KEY-----` 也报「扫描 8 个文件 / ✅ 没有新增敏感信息 / exit 0」。
+// 8 个文件正是这个包自己的 src+README+action.yml+demo.svg。git-guards 五道闸踩的是同一个坑，
+// 解在 lib/git-bin.mjs 的 repoRootOr() 里，三个发布包共用同一处，别再各自实现。
+const ROOT = argvOf('root', repoRootOr(path.resolve(__dirname, '..')));
+// 显式 --root 是「我就要扫这里」（发布闸 publish-guard.mjs 就是这么扫包目录的），
+// 这种正当用途不能被下面那条防复发判据拦；只有默认推导出来的根才判。
+const ROOT_EXPLICIT = argvOf('root', null) !== null;
+
+// 输出语言：默认中文（仓内 7 条断言与各道闸吃的是中文），--lang=en / PRIVACY_SCAN_LANG=en 才切英文。
+const LANG = pickLang();
+const M = MSG[LANG];
+const label = (n) => ruleLabel(n, LANG);
+
+// 防复发判据：万一以后有人在默认值上又退回「脚本相对位置」，当搜索根恰好是包自身时必须红。
+// 判据用 package.json 的 name === 本包名，比按路径猜 node_modules 稳（pnpm/yarn 布局各不相同）。
+function looksLikeOwnPackage(dir) {
+  return pkgNameOf(dir) === 'privacy-scan';
+}
 const RULES_FILE = argvOf('rules', path.join(__dirname, 'privacy-rules.json'));
 // 口子基线（2026-13）：老泄漏已经公开、删不掉历史，也不该让闸门永远红。
 // 记一份"截至今天已知的命中指纹"，之后只拦**新增**；存量单独报一行数，不当失败。
@@ -40,21 +66,7 @@ const args = process.argv.slice(2);
 // 对外包的 bin 就是这个入口：--help 只打用法并 exit 0。不碰任何文件，也不是"跑一遍默认逻辑"。
 // 2026-12-25 补：之前没有这个分支，外部用户敲 --help 会静默什么都不做、exit 0——第一句问用法就吃个哑巴。
 if (args.includes('--help') || args.includes('-h')) {
-  console.log([
-    'privacy-scan —— 提交/发布前扫本机私料（零配置：规则从运行环境自动推断）',
-    '',
-    '用法',
-    '  privacy-scan                         扫全库跟踪文件',
-    '  privacy-scan --staged                只扫本笔暂存（提交闸里用；别会话的改动不算你的）',
-    '  privacy-scan --tracked-only          同上，显式写法',
-    '  privacy-scan --baseline=<文件>       放行存量、只拦新增',
-    '  privacy-scan --update-baseline=<文件>  重算存量指纹',
-    '  privacy-scan --root=<目录>           扫别的目录（典型：公开副本的实物）',
-    '  privacy-scan --help | -h             打这段，什么都不做',
-    '',
-    '退出码',
-    '  0 = 干净（暂存为空也算 0，会提示「跳过」）；1 = 有命中；2 = 拿不到文件清单'
-  ].join('\n'));
+  console.log(M.help.join('\n'));
   process.exit(0);
 }
 const trackedOnly = args.includes('--tracked-only');
@@ -67,13 +79,19 @@ const asJson = args.includes('--json');
 // 结果要么白扫一遍要么根本没扫到他以为的范围——同样的事故在运维脚本上已经把全量推出去过。
 {
   const KNOWN = ['--help', '-h', '--staged', '--tracked-only', '--json'];
-  const KNOWN_PREFIX = ['--baseline=', '--update-baseline=', '--root='];
+  const KNOWN_PREFIX = ['--baseline=', '--update-baseline=', '--root=', '--lang='];
   const bad = args.filter((a) => a.startsWith('-') && !KNOWN.includes(a) && !KNOWN_PREFIX.some((p) => a.startsWith(p)));
   if (bad.length) {
-    console.error(`privacy-scan：不认识这些参数 → ${bad.join(' ')}`);
-    console.error('用法：privacy-scan [--staged|--tracked-only] [--baseline=<文件>] [--update-baseline=<文件>] [--root=<目录>] [--json] [--help]');
+    console.error(M.unknownArgs(bad.join(' ')));
+    console.error(M.usageLine);
     process.exit(2);
   }
+}
+
+// 搜索根指向包自身 = 这一跑什么都没查（详见 ROOT 定义处 2026-12-27 的实测）。宁可红，不许静默绿。
+if (!ROOT_EXPLICIT && looksLikeOwnPackage(ROOT)) {
+  for (const line of M.ownRoot(ROOT)) console.error(line);
+  process.exit(2);
 }
 
 // 默认规则：即使没有 privacy-rules.json 也能挡住最常见的一类泄漏。
@@ -197,7 +215,7 @@ function loadRules() {
       fromFile: true,
     };
   } catch (error) {
-    console.error(`[privacy-scan] 无法解析 ${RULES_FILE}：${error?.message ?? error}`);
+    console.error(M.rulesParse(RULES_FILE, error?.message ?? error));
     process.exit(2);
   }
 }
@@ -325,16 +343,16 @@ if (!files.length) {
   // 2026-12-24 补：--staged 且本笔暂存为空，是「这次没东西要提交」，不是扫描失败——
   // 若也判 2，钩子里任何一笔暂存为空的提交都会被闸挡住（实测踩到：暂存 0 文件时 exit 2）。
   if (stagedOnly && listed.via.startsWith('git diff --cached')) {
-    console.error('[privacy-scan] 本笔暂存没有文件（ACMR 为空），跳过');
+    console.error(M.skipEmpty);
     process.exit(0);
   }
-  console.error('[privacy-scan] 没有拿到任何文件（目录遍历失败或仓库为空）');
+  console.error(M.noFiles);
   process.exit(2);
 }
 
 const allowRe = rules.allowPaths.map((p) => (p.includes('*') ? globToRe(p) : new RegExp(`^${p.replace(/[.+^${}()|[\]\\]/g, '\\$&')}`)));
 const allowValueRes = (rules.allowPatterns ?? []).map((p) => {
-  try { return new RegExp(p); } catch (error) { console.error(`[privacy-scan] allowPatterns 正则非法：${p}（${error.message}）`); return null; }
+  try { return new RegExp(p); } catch (error) { console.error(M.badAllowPattern(p, error.message)); return null; }
 }).filter(Boolean);
 const denyFileRes = rules.denyFiles.map((p) => ({ glob: p, re: globToRe(p) }));
 
@@ -378,7 +396,7 @@ for (const rel of files) {
     // 会变成"同一处匹配被反复取到直到撞上时间上限"——看起来在扫，实际每文件每规则只看了第一个命中。
     const ruleFlags = (rule.flags ?? '').includes('g') ? rule.flags : `${rule.flags ?? ''}g`;
     try { re = new RegExp(rule.pattern, ruleFlags); }
-    catch (error) { console.error(`[privacy-scan] 规则「${rule.name}」正则非法：${error.message}`); continue; }
+    catch (error) { console.error(M.badRule(rule.name, error.message)); continue; }
     re.lastIndex = 0;
     let m;
     let hits = 0;       // 已上报的命中数（上限 50，防刷屏；超了记 incomplete，不沉默）
@@ -424,7 +442,7 @@ for (const rel of files) {
     if (timedOut || overflow) {
       const why = timedOut ? `${attempts} 次尝试 / ${Date.now() - started}ms 未扫完` : `命中 ${total} 处，超过上报上限 50`;
       incomplete.push({ rule: rule.name, file: normalized, attempts, ms: Date.now() - started, total, reason: timedOut ? 'timeout' : 'overflow' });
-      console.error(`[privacy-scan] ⚠️ ${normalized} 的「${rule.name}」${why}，按"结论不完整"判红`);
+      console.error(M.incompleteWarn(normalized, label(rule.name), why));
     }
   }
 }
@@ -477,7 +495,7 @@ const baselineSet = (() => {
     if (Number.isFinite(raw.maxStock)) maxStock = raw.maxStock;
     return new Set(Object.keys(raw.entries ?? {}));
   } catch (error) {
-    console.error(`[privacy-scan] 基线读不动（${BASELINE_FILE}）：${error?.message ?? error}，按"无基线"处理`);
+    console.error(M.baselineUnread(BASELINE_FILE, error?.message ?? error));
     return null;
   }
 })();
@@ -492,7 +510,7 @@ if (UPDATE_BASELINE) {
   for (const f of findings) if (f.fp) entries[f.fp] = 1;
   const stock = Object.keys(entries).length;
   fs.writeFileSync(UPDATE_BASELINE, JSON.stringify({ gen: new Date().toISOString(), scanned: files.length, count: stock, maxStock: stock, entries }, null, 2) + '\n', 'utf8');
-  console.log(`[privacy-scan] 已写基线 → ${UPDATE_BASELINE}（${stock} 条指纹，棘轮 maxStock=${stock}）`);
+  console.log(M.baselineWritten(UPDATE_BASELINE, stock, stock));
   fresh = [];
   maxStock = stock; // 同进程内也要跟上新基线，否则刚写完就被自己判"存量超棘轮"
 }
@@ -505,27 +523,25 @@ const overStock = Number.isFinite(maxStock) && knownFps.size > maxStock;
 if (asJson) {
   console.log(JSON.stringify({ rulesFromFile: rules.fromFile, source: listed.via, scanned: files.length, known: knownCount, fresh: fresh.length, incomplete, findings }, null, 2));
 } else {
-  console.log(`[privacy-scan] 规则来源：${rules.fromFile ? 'scripts/privacy-rules.json + 内置默认' : '仅内置默认（建议补 privacy-rules.json）'}`);
-  console.log(`[privacy-scan] 扫描文件数：${files.length}（来源：${listed.via}）`);
+  console.log(M.rulesSource(rules.fromFile));
+  console.log(M.scanned(files.length, listed.via));
   if (knownCount) {
-    if (overStock) console.log(`[privacy-scan] ❌ 存量 ${knownFps.size} 条指纹 超过棘轮 maxStock=${maxStock}（已被判定为可放行的东西又涨回来了）`);
-    else console.log(`[privacy-scan] 存量 ${knownCount} 处 / ${knownFps.size} 条指纹（已在基线里，不再判红；要清就逐条脱敏后跑 --update-baseline）`);
+    if (overStock) console.log(M.stockOver(knownFps.size, maxStock));
+    else console.log(M.stockOk(knownCount, knownFps.size));
   }
   if (!fresh.length && !overStock && !incomplete.length) {
-    console.log('[privacy-scan] ✅ 没有新增敏感信息。');
+    console.log(M.clean);
   } else if (fresh.length) {
-    console.log(`[privacy-scan] ❌ 新增 ${fresh.length} 处问题：`);
+    console.log(M.freshHead(fresh.length));
     for (const f of fresh) {
-      console.log(`   - [${f.kind}] ${f.rule} → ${f.file}${f.masked ? `  （命中片段：${f.masked}）` : ''}`);
+      console.log(M.hit(f.kind, label(f.rule), f.file, f.masked));
     }
-    console.log('[privacy-scan] 处理方式：① 真实数据删掉/换占位符；② 该文件本就该忽略 → 加进 .gitignore；');
-    console.log('[privacy-scan] ③ 脱敏模板/测试夹具的误报 → privacy-rules.json 的 allowPaths / allowPatterns。');
-    console.log('[privacy-scan] ⚠️ 已经提交过的内容光删文件没用：还要清历史（git filter-repo）或干脆新建仓库。');
+    for (const line of M.how) console.log(line);
   }
   if (incomplete.length) {
-    console.log(`[privacy-scan] ❌ ${incomplete.length} 个「文件×规则」扫不完，结论不完整（按失败处理，基线不能放行）：`);
-    for (const x of incomplete.slice(0, 8)) console.log(`   - ${x.rule} → ${x.file}`);
-    if (incomplete.length > 8) console.log(`   …还有 ${incomplete.length - 8} 个`);
+    console.log(M.incompleteHead(incomplete.length));
+    for (const x of incomplete.slice(0, 8)) console.log(`   - ${label(x.rule)} → ${x.file}`);
+    if (incomplete.length > 8) console.log(M.incompleteMore(incomplete.length - 8));
   }
 }
 process.exitCode = fresh.length || overStock || incomplete.length ? 1 : 0;

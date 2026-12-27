@@ -18,46 +18,37 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { repoRootOr } from './lib/git-bin.mjs';
+// 输出文案走文案表：默认中文一个字不改（各闸按中文断言），--lang=en 才切英文。
+import { pickLang, MSG } from './lib/spawn-lang.mjs';
 
 const argv = process.argv.slice(2);
+const LANG = pickLang(argv);
+const M = MSG[LANG];
 // 2026-12-25：认不出来的参数一律报错退出。这里的位置参数是「项目根」，所以只要以 - 开头、
 // 又不在已知开关里，就是敲错了（--jsonn / --udpate 这类）——静默忽略会让它扫错目录还报「干净」。
 {
   const KNOWN = ['--help', '-h', '--json', '--update'];
-  const bad = argv.filter((a) => a.startsWith('-') && !KNOWN.includes(a));
+  const bad = argv.filter((a) => a.startsWith('-') && !a.startsWith('--lang=') && !KNOWN.includes(a));
   if (bad.length) {
-    console.error(`spawn-safety：不认识这些参数 → ${bad.join(' ')}`);
-    console.error('用法：spawn-safety [--json] [--update] [--help] [<项目根>]');
+    console.error(M.argBad(bad));
+    console.error(M.usage);
     process.exit(2);
   }
 }
 const argRoot = argv.find((a) => !a.startsWith('--'));
-const ROOT = argRoot && fs.existsSync(path.join(argRoot, 'src'))
+// 默认根：主仓内保持脚本相对位置（行为不变），装成 npm 包后跟着当前仓走（2026-12-27，
+// 与 privacy-scan / mutation-smoke 同一个坑：装完默认根会落在 node_modules/spawn-safety）。
+const ROOT = argRoot && fs.existsSync(path.join(path.resolve(argRoot), 'src'))
   ? path.resolve(argRoot)
-  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  : repoRootOr(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const BASELINE = path.join(ROOT, 'scripts', 'spawn-usage-baseline.json');
 const EXTS = ['.js', '.mjs', '.cjs'];
 const asJson = argv.includes('--json');
 const doUpdate = argv.includes('--update');
 // 对外发布成独立包后，第一条命令大概率是 --help；它不碰任何文件，打完就退。
 if (argv.includes('--help') || argv.includes('-h')) {
-  console.log([
-    '用法：spawn-safety [--json] [--update] [--help] [<项目根>]',
-    '      （从 npm 装的就是这个命令名；在主仓里等价的完整写法是 node scripts/check-spawn-usage.mjs，参数一模一样）',
-    '',
-    '  不给参数        扫 <项目根>/src 的子进程调用，报 shell:true 与「基线外新增缺 windowsHide」',
-    '  --json          机器可读输出（含 outbound 列表）',
-    '  --update        把当前所有缺 windowsHide 的调用点写成基线（首次用时跑一次）',
-    '  --help          打印这段，什么都不做',
-    '  <项目根>        默认是脚本所在仓库；给一个含 src/ 的目录即可扫别的项目',
-    '',
-    '判据：',
-    '  · shell:true                    → 红（运行期不该起 shell，不进基线豁免）',
-    '  · 缺 windowsHide                → 基线内放行，基线外新增即红；没有基线文件时只提示不红',
-    '  · 会 git push 的脚本           → 必须同时有 dry-run 类出口与 --help，缺一个就红',
-    '',
-    '退出码：0 = 过（可能带提示）；1 = 有红。',
-  ].join('\n'));
+  console.log(M.help.join(String.fromCharCode(10)));
   process.exit(0);
 }
 
@@ -187,7 +178,7 @@ try {
   HAS_BASELINE = true;
 } catch (err) {
   // ENOENT = 首次跑（独立用户装下来就是这样），不吵；其它错误也说一声再当无基线，别静默吞掉
-  if (err && err.code !== 'ENOENT') console.error(`[check-spawn-usage] 基线读不动（${err.code || err.message}），按无基线处理`);
+  if (err && err.code !== 'ENOENT') console.error(M.baselineUnreadable(err.code || err.message));
 }
 const known = new Set((baseline.entries || []).map((e) => `${e.file}:${e.line}:${e.call}`));
 
@@ -198,7 +189,7 @@ if (doUpdate) {
     entries: all.filter((h) => h.kind !== 'shell-true').sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line),
   };
   fs.writeFileSync(BASELINE, `${JSON.stringify(next, null, 2)}\n`);
-  console.log(`[check-spawn-usage] 基线已更新：${next.entries.length} 处缺隐藏`);
+  console.log(M.baselineUpdated(next.entries.length));
   process.exit(0);
 }
 
@@ -223,29 +214,29 @@ if (asJson) {
   console.log(JSON.stringify({ ...summary, shellTrue, freshNoHide, outbound }, null, 2));
   process.exit((shellTrue.length || freshNoHide.length || outbound.length) ? 1 : 0);
 }
-console.log(`[check-spawn-usage] src 子进程调用 ${all.length} 处；shell:true ${shellTrue.length}；缺隐藏基线内 ${known.size}`);
+console.log(M.summary(all.length, shellTrue.length, known.size));
 let bad = 0;
 if (shellTrue.length) {
   bad += shellTrue.length;
-  console.log(`  ✗ ${shellTrue.length} 处 shell:true（运行期不该起 shell）：`);
+  console.log(M.shellHeader(shellTrue.length));
   for (const h of shellTrue.slice(0, 20)) console.log(`    ${h.file}:${h.line}  ${h.call}`);
 }
 if (freshNoHide.length) {
   bad += freshNoHide.length;
-  console.log(`  ✗ ${freshNoHide.length} 处基线外新增缺 windowsHide：`);
+  console.log(M.freshHeader(freshNoHide.length));
   for (const h of freshNoHide.slice(0, 20)) console.log(`    ${h.file}:${h.line}  ${h.call}`);
 }
-if (!bad) console.log('  ✓ 没有 shell:true 与基线外新增缺隐藏');
+if (!bad) console.log(M.okNoBad);
 if (!HAS_BASELINE && all.length) {
-  console.log(`  ℹ 没找到基线（${path.relative(ROOT, BASELINE).replace(/\\/g, '/')}），这 ${all.length} 处缺隐藏先当存量、不判红；`
-    + '要盯住以后新增的，跑一次 --update 把现状固化成基线');
+  console.log(M.noBaseline(path.relative(ROOT, BASELINE).replace(/\\/g, '/'), all.length)
+    + M.noBaselineTail);
 }
 if (outbound.length) {
   bad += outbound.length;
-  console.log(`  ✗ ${outbound.length} 个会 git push 的脚本缺「不出门」的出口（要 --dry-run 类 + --help）：`);
+  console.log(M.outboundHeader(outbound.length));
   for (const h of outbound) console.log(`    ${h.file}  dry-run=${h.dry}  help=${h.help}`);
 } else {
-  console.log('  ✓ 会 git push 的脚本全部都有 dry-run 与 --help 出口');
+  console.log(M.outboundOk);
 }
 process.exit(bad ? 1 : 0);
 }

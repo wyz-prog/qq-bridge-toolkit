@@ -25,6 +25,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
+// 文案走文案表：默认中文逐字不变（有 7 条中文断言），--lang=en 才切英文。
+import { pickLang, MSG } from './lib/json-lang.mjs';
 
 const argv = process.argv.slice(2);
 const argOf = (k) => {
@@ -33,27 +35,12 @@ const argOf = (k) => {
 };
 const listOnly = argv.includes('--list');
 const rootArg = argOf('root');
+const LANG = pickLang(argv);
+const M = MSG[LANG];
 
 // 2026-12-24：作为独立包对外发布时必须能「先问清楚它怎么用」再动手。
 // 本仓自己踩过的那次事故（敲 --help 想看用法，脚本静默忽略未知参数、直接跑了全量推送）就出在没有这一段。
-const HELP = `json-parse-gate —— 扫一棵树里的 JSON，坏一个就点名到行列并按退出码判红（零依赖）
-
-用法
-  json-parse-gate                        只查 git 暂存区里改动的 JSON（提交前一步）
-  json-parse-gate --root=<目录>           全仓模式：扫该目录下所有 .json
-  json-parse-gate --root=<目录> --list    只报数量，不判红（退出码恒 0）
-  json-parse-gate --help | -h            打这段用法
-
-（在主仓里等价的完整写法是 node scripts/json-gate.mjs，参数一模一样。）
-
-判据
-  能 JSON.parse 通过（带 BOM 也算通过）
-  plugins/<名>/manifest.json 额外查语义：必须有 version / entry / files，
-  且 files 点名的源文件真实存在、entry 在 files 的源路径里（这类错只在打包时才现形）
-  --root 模式下若该目录有 examples/，顺带核对 examples 与 packages 是否一一对应
-
-退出码
-  0 = 全都能解析；1 = 有坏 JSON；2 = 连「当前目录是不是 git 仓库」都判断不了`;
+const HELP = MSG[LANG].help;
 
 if (argv.some((a) => a === '--help' || a === '-h' || a.startsWith('--help='))) {
   console.log(HELP);
@@ -64,9 +51,9 @@ if (argv.some((a) => a === '--help' || a === '-h' || a.startsWith('--help='))) {
 // 敲错一个字母（--roots=./ 或裸写 --root）就退化成「只查暂存」，用户以为全仓扫过了、其实没扫。
 // 语法错也要报错，别替用户按默认逻辑跑一遍。
 const KNOWN_JSON_ARGS = new Set(['--help', '-h', '--list']);
-const unknownJsonArgs = argv.filter((a) => !KNOWN_JSON_ARGS.has(a) && !a.startsWith('--help=') && !a.startsWith('--root='));
+const unknownJsonArgs = argv.filter((a) => !KNOWN_JSON_ARGS.has(a) && !a.startsWith('--help=') && !a.startsWith('--root=') && !a.startsWith('--lang='));
 if (unknownJsonArgs.length) {
-  console.error(`✗ 不认识的参数：${unknownJsonArgs.join(' ')}。可用：--root=<目录>、--list、--help`);
+    console.error(M.unknownArgs(unknownJsonArgs.join(' ')));
   process.exit(2);
 }
 
@@ -165,14 +152,14 @@ if (rootArg) {
     if (/not a git repository|不是 git 仓库/i.test(why)) {
       inRepo = false;
     } else {
-      console.error(`✗ json-gate：无法判断当前目录是不是 git 仓库：${why.split('\n')[0] || 'git 调用失败'}`);
-      console.error('  git 没装或不在 PATH 就先把 git 修好；dubious ownership 按 git 提示加 safe.directory。');
+      console.error(M.notGit(why.split('\n')[0] || M.gitFail));
+      console.error(M.notGitHint);
       process.exit(2);
     }
   }
   if (!inRepo) {
-    console.error('✗ json-gate：当前目录不在 git 仓库里，没有「暂存」可查。');
-    console.error('  cd 到仓库里再跑，或改用 --root=<目录> 走全仓模式。');
+      console.error(M.notInRepo);
+      console.error(M.notInRepoHint);
     process.exit(2);
   }
   try {
@@ -186,10 +173,10 @@ if (rootArg) {
     // "unknown option `cached'" + "usage: git diff --no-index"，而不是 "not a git repository"。
     // 两种同义：都是在说「这里没有索引可查」。
     if (/not a git repository|no-index|unknown option [`']cached/i.test(errText)) {
-      console.error('✗ json-gate：当前目录不在 git 仓库里，没有「暂存」可查。');
-      console.error('  cd 到仓库里再跑，或改用 --root=<目录> 走全仓模式。');
+      console.error(M.notInRepo);
+      console.error(M.notInRepoHint);
     } else {
-      console.error(`✗ json-gate：拿不到暂存清单（git 不可用？）：${errText.split('\n')[0]}`);
+        console.error(M.noStagedList(errText.split('\n')[0]));
     }
     process.exit(2);
   }
@@ -338,23 +325,23 @@ if (rootArg) exInfo = checkExamples(path.resolve(rootArg), bad);
 const examplesBad = bad.length > badBeforeExamples;
 
 if (listOnly) {
-  const exTail = exInfo.ok ? `，examples ${exInfo.n} 个 .sh` : '';
-  const badTail = bad.length ? `，${bad.length} 处问题` : '';
-  console.log(`json-gate: ${checked} 个 JSON 文件${rootArg ? `（全仓 ${rootArg}）` : '（本笔暂存）'}${exTail}${badTail}`);
+  const exTail = exInfo.ok ? M.exTailShort(exInfo.n) : '';
+  const badTail = bad.length ? M.badTail(bad.length) : '';
+console.log(M.count(checked, rootArg ? M.scopeRoot(rootArg) : M.scopeStaged, exTail, badTail));
   process.exit(0);
 }
 if (bad.length === 0) {
-  const exTail = exInfo.ok ? `、examples ${exInfo.n} 个 .sh 与包一一对应` : '';
+  const exTail = exInfo.ok ? M.exTailFull(exInfo.n) : '';
   if (checked === 0 && !exInfo.ok) {
-    console.log('json-gate: 本笔没有 JSON 文件，跳过');
+console.log(M.skipped);
   } else {
-    console.log(`json-gate: ✓ ${checked} 个 JSON 文件都能解析${exTail}`);
+console.log(M.ok(checked, exTail));
   }
   process.exit(0);
 }
-console.error(`json-gate: ✗ ${bad.length} 处问题（坏的东西会一路坏到用户手里才炸）`);
-for (const b of bad) console.error(`  - ${b}`);
-console.error('修 JSON：按报的行列补/删逗号或引号；在 git 仓库里还能用 `git diff --cached -- <文件>` 确认暂存里也是修好的。');
+console.error(M.badHeader(bad.length));
+for (const b of bad) console.error(M.badItem(b));
+console.error(M.fixJson);
 // 只在 examples 真出问题时才提这一句：对独立用户（手里没有本仓的 oss-export）它是纯噪音
-if (examplesBad) console.error('修 examples：以 packages/ 与各包 usage 为准重跑 `node scripts/oss-export.mjs --out=<临时目录>`，别手改生成物。');
+if (examplesBad) console.error(M.fixExamples);
 process.exit(1);

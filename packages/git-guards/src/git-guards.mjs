@@ -16,9 +16,13 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// 文案走文案表：默认中文逐字不变（各测与各道闸按中文输出断言），--lang=en 才切英文。
+import { pickLang, MSG, gateDesc } from './lib/guards-lang.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
+const LANG = pickLang(argv);
+const M = MSG[LANG];
 
 const GATES = [
   { name: 'eol', script: 'eol-guard.mjs', args: ['--staged'], desc: '行尾统一（LF）' },
@@ -29,27 +33,9 @@ const GATES = [
 ];
 
 if (argv.includes('--help') || argv.includes('-h')) {
-  console.log(`git-guards — 五道 pre-commit 确定性闸
-
-用法
-  git-guards                跑全部五道（等价于下面五条依次执行）
-  git-guards --only=<名字>  只跑其中一道
-  git-guards --help         看这份说明
-
-五道闸
-${GATES.map((g) => `  ${g.name.padEnd(12)} ${g.desc}`).join('\n')}
-
-退出码
-  0  全部通过
-  1  至少一道拦下（前面会打印是哪道、为什么）
-  2  参数不对，或某个闸脚本缺失
-
-单独跑某一道
-${GATES.map((g) => `  node ${g.script}${g.args.length ? ' ' + g.args.join(' ') : ''}`).join('\n')}
-
-放进 pre-commit
-  echo 'npx git-guards' > .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
-`);
+  const gateLines = GATES.map((g) => `  ${g.name.padEnd(12)} ${gateDesc(g, LANG)}`).join('\n');
+  const scriptLines = GATES.map((g) => `  node ${g.script}${g.args.length ? ' ' + g.args.join(' ') : ''}`).join('\n');
+  console.log(M.help(gateLines, scriptLines));
   process.exit(0);
 }
 
@@ -57,9 +43,9 @@ ${GATES.map((g) => `  node ${g.script}${g.args.length ? ' ' + g.args.join(' ') :
 // 敲错一个字母（--onlyy=json）就退化成长跑全五道，用户以为只跑一道、实际全跑，还看不出为什么。
 // 认不出来的参数一律报错——宁可停下让人改，也别按默认逻辑替他跑一遍。
 const KNOWN_ARGS = new Set(['--help', '-h', '--only']);
-const unknownArgs = argv.filter((a) => !KNOWN_ARGS.has(a) && !a.startsWith('--only='));
+const unknownArgs = argv.filter((a) => !KNOWN_ARGS.has(a) && !a.startsWith('--only=') && !a.startsWith('--lang='));
 if (unknownArgs.length) {
-  console.error(`✗ 不认识的参数：${unknownArgs.join(' ')}。可用：--only=<名字>、--help`);
+  console.error(M.unknownArgs(unknownArgs.join(' ')));
   process.exit(2);
 }
 
@@ -70,11 +56,11 @@ const GATE_NAMES = GATES.map((g) => g.name).join(' / ');
 // 显式传了 --only（含裸写 `--only` 或 `--only=` 空值）但没给闸名：参数错误，不能静默退化成跑全量
 const onlyProvided = argv.includes('--only') || Boolean(onlyArg);
 if (onlyProvided && !only) {
-  console.error(`✗ --only 缺少闸名：用法 --only=<名字>，可选：${GATE_NAMES}`);
+  console.error(M.onlyMissing(GATE_NAMES));
   process.exit(2);
 }
 if (only && !GATES.some((g) => g.name === only)) {
-  console.error(`✗ 没有这道闸：${only}。可选：${GATE_NAMES}`);
+  console.error(M.noSuchGate(only, GATE_NAMES));
   process.exit(2);
 }
 
@@ -85,7 +71,7 @@ let ran = 0;
 for (const g of picked) {
   const file = path.join(HERE, g.script);
   if (!existsSync(file)) {
-    console.error(`✗ 闸脚本缺失：${g.script}（装包不完整？）`);
+    console.error(M.gateMissing(g.script));
     process.exit(2);
   }
   const r = spawnSync(process.execPath, [file, ...g.args], { stdio: 'inherit' });
@@ -100,9 +86,9 @@ for (const g of picked) {
 
 console.log('');
 if (failed) {
-  console.error(`✗ git-guards：${failed.name}（${failed.desc}）拦下了，退出码 ${failed.code}`);
+  console.error(M.failed({ ...failed, desc: gateDesc(failed, LANG) }));
   process.exit(failed.code === 2 ? 2 : 1);
 }
 const skipped = picked.length - ran;
-console.log(`✓ git-guards：${ran} 道全过${skipped ? `（后面 ${skipped} 道未跑）` : ''}`);
+console.log(M.allPass(ran, skipped));
 process.exit(0);

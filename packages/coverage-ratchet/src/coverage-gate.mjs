@@ -609,12 +609,19 @@ if (argv.includes('--help') || argv.includes('-h')) {
   process.exit(0);
 }
 const UPDATE = argv.includes('--update');
+// 2026-12-27：--tighten（日常只上收紧）与 --dry-run（只算不写，供验证）。
+const TIGHTEN = argv.includes('--tighten');
+const DRY_RUN = argv.includes('--dry-run');
 const JSON_OUT = argv.includes('--json');
 
 const die = (msg, code = 2) => {
   console.error(`[coverage-gate] ${msg}`);
   process.exit(code);
 };
+
+// 2026-12-27 审查建议（38a16f9a）：两个都写基线的开关互斥，必须在这里就拒。
+// 放晚了会先跑完全量测试（本机十几分钟）才轮到判定，等于白发一次力还看不出错在哪。
+if (UPDATE && TIGHTEN) die('--update 与 --tighten 不能同时用：前者全量重写（含放松），后者只上不下，语义互斥', 2);
 
 // 测试批红时的原始输出落在这里，verify.yml 的失败步骤会 cat 出来（见「测试本身没通过」分支）。
 const FAIL_LOG_DIR = path.join(ROOT, '.task-state');
@@ -691,6 +698,9 @@ const cur = {};
 const SNAPSHOT = process.env.COVERAGE_SNAPSHOT || '';
 if (SNAPSHOT) {
   if (UPDATE) die('COVERAGE_SNAPSHOT 与 --update 不能同时用：快照只用于判定，不能拿来更新基线', 2);
+  // 2026-12-27 补：--tighten 也是「写基线」，逻辑上同样不许拿快照盖章。
+  // 唯一例外是 --dry-run（只算不写），留给自测验证收紧逻辑用。
+  if (TIGHTEN && !DRY_RUN) die('COVERAGE_SNAPSHOT 与 --tighten 同时用必须加 --dry-run：快照不能拿来给基线盖章', 2);
   let snap;
   try { snap = JSON.parse(fs.readFileSync(SNAPSHOT, 'utf8')); } catch (e) { die(`快照读不动：${e.message}`); }
   Object.assign(cur, snap.floors || {});
@@ -917,6 +927,49 @@ if (argv.includes('--update-abs')) {
   prev.absNote = '绝对行数（lcov 的 LF/LH/FNF/FNH/BRF/BRH）补录时间。补录不动任何百分比判据。';
   fs.writeFileSync(BASELINE, `${JSON.stringify(prev, null, 2)}\n`, 'utf8');
   console.log(`【coverage-gate】已给 ${added} 个文件补录绝对行数${missing ? `，${missing} 个文件这批没拿到 lcov` : ''}；百分比判据一个都没动`);
+  process.exit(0);
+}
+// 2026-12-27 补：--tighten —— 只把「实测高于地板」的部分抬上去，跌的一律不动。
+// 为什么不再拿 --update 做日常收紧：saveBaseline() 是拿 cur 全量重写，等于把当前所有跌幅一并认可。
+// 12-27 全库实测里就有 8 处容差内跌幅（bridge-mode-preset 75→73.33、bridge-proactive-check
+// 97.83→96.77、bridge-repeat-wake 22.75→21.56、bridge-stage-02 88.34→87.13 等），
+// 跑 --update 会把它们一起固化成新地板，正是上面那条注释明令禁止的「凑绿」。
+// 分工从此明确：--tighten 日常收紧（只上不下）；--update 只留给首次建基线 / 显式接受新文件。
+if (TIGHTEN) {
+  if (!prev) die('没有基线可收紧：先用 --update 建一次基线', 2);
+  const fl0 = prev.floors || {};
+  const PCT = ['line', 'funcs', 'branch'];
+  const ABS = ['lf', 'lh', 'fnf', 'fnh', 'brf', 'brh'];
+  const raised = [];
+  let untouchedNew = 0;
+  for (const [f, v] of Object.entries(cur)) {
+    const fl = fl0[f];
+    if (!fl) { untouchedNew += 1; continue; }
+    for (const k of PCT) {
+      if (Number.isFinite(v[k]) && Number.isFinite(fl[k]) && v[k] > fl[k]) {
+        raised.push(`${f} ${k} ${fl[k]}→${v[k]}`);
+        fl[k] = v[k];
+      }
+    }
+    // 绝对行数（lcov 的 LF/LH/FNF/FNH/BRF/BRH）同样只补涨不补跌
+    for (const k of ABS) {
+      if (Number.isFinite(v[k]) && Number.isFinite(fl[k]) && v[k] > fl[k]) fl[k] = v[k];
+    }
+  }
+  const branchAvgNow = avgOf(Object.fromEntries(Object.entries(cur).filter(([f]) => fl0[f])), 'branch');
+  if (Number.isFinite(branchAvgNow) && branchAvgNow > Number(prev.branchAvg || 0)) {
+    prev.branchAvg = Number(branchAvgNow.toFixed(2));
+  }
+  const testedNow = Object.keys(cur).length;
+  if (!prev.breadth) prev.breadth = {};
+  if (testedNow > Number(prev.breadth.tested || 0)) prev.breadth.tested = testedNow;
+  prev.at = new Date().toISOString();
+  prev.note = '覆盖率棘轮基线：line%/funcs% 逐文件只许涨不许跌；branchAvg 容差 0.5 个百分点；breadth.tested（受测文件数）只许涨。2026-12-27 起日常收紧走 --tighten（只上不下），--update 只用于首次建基线/显式接受新文件。';
+  if (!DRY_RUN) fs.writeFileSync(BASELINE, `${JSON.stringify(prev, null, 2)}\n`, 'utf8');
+  if (JSON_OUT) { console.log(JSON.stringify({ mode: DRY_RUN ? 'tighten-dry' : 'tighten', pass: true, raised: raised.length, newFiles: untouchedNew })); process.exit(0); }
+  console.log(`【coverage-gate】只上收紧${DRY_RUN ? '（dry-run，未写盘）' : ''}：抬了 ${raised.length} 处地板，${untouchedNew} 个新文件没动（要收进地板请显式 --update）`);
+  for (const r of raised.slice(0, 20)) console.log(`  ↑ ${r}`);
+  if (raised.length > 20) console.log(`  …… 另有 ${raised.length - 20} 处`);
   process.exit(0);
 }
 // 2026-12-24 审查缺陷修复（高）：注入清单/根时**不许**把"读不到基线"静默当首次运行放行。

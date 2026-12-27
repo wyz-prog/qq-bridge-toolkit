@@ -45,6 +45,7 @@ json-gate: 本笔没有 JSON 文件，跳过
 
 - git-guards — 跑全部五道（依次执行，前一道拦下就停）
 - --only=eol|json|net-zero|change-risk|file-cap — 只跑其中一道
+- --lang=en — 英文输出（默认中文；五道子闸自己的输出仍是中文，未逐个翻译）
 - --help — 看说明
 - 单跑某一道：eol-guard / json-gate / net-zero-gate / change-risk-gate / file-cap-gate，参数与退出码各自独立
 

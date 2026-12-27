@@ -8,6 +8,8 @@ JSON 校验闸：扫一棵树里所有 .json，坏一个就点名到行列并按
 
 *English:* Fail the build on any malformed JSON in the tree, with file and line. Zero dependencies. · [Full English README →](https://github.com/wyz-prog/qq-bridge-toolkit/blob/main/packages/json-parse-gate/README.en.md)
 
+English output: `npx json-parse-gate --lang=en`（默认中文）· `--help --lang=en` 看英文用法
+
 ## 谁需要它
 
 - 手改配置、JSON 里少个逗号就跑不起来、报错只说「Unexpected token」的人
@@ -38,6 +40,7 @@ json-gate: ✗ 1 处问题（坏的东西会一路坏到用户手里才炸）
 - json-parse-gate — 只查 git 暂存区里改动的 JSON（提交前一步）
 - --root=<目录> — 全仓模式：扫该目录下所有 .json
 - --root=<目录> --list — 只报数量，不判红（退出码恒 0）
+- --lang=en — 英文输出（默认中文）
 - --help / -h — 打用法
 
 退出码：

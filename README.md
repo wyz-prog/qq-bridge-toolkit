@@ -91,6 +91,8 @@ json-gate: ✓ 7 个 JSON 文件都能解析、examples 7 个 .sh 与包一一�
 
 母工程（桥接本体，不在 npm 上）在 [wyz-prog/qq-bridge-public](https://github.com/wyz-prog/qq-bridge-public)。只想给仓库加几道门，留在这儿就够了。
 
+中文长文在掘金专栏 [「提交前检查小闸」](https://juejin.cn/column/7723511332868603958)：[六道闸各自拦什么](https://juejin.cn/post/7723619048780611626)、[串成一条链后的真实输出](https://juejin.cn/post/7723619048780726314)。
+
 ## 快速开始
 
 ```bash

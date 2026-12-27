@@ -29,8 +29,12 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { repoRootOr } from './lib/git-bin.mjs';
 
-const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+// 默认仓根：主仓内保持脚本相对位置（仓里各道闸与本脚本彼此的调用不受影响），
+// 装成 npm 包后改问「当前目录属于哪个仓」。2026-12-27 与 privacy-scan 同一个坑：
+// `node_modules/test-teeth` 下没有 `scripts/mutation-baseline.json`，装完第一跑就是空转。
+const ROOT = repoRootOr(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const BASELINE = path.join(ROOT, 'scripts', 'mutation-baseline.json');
 // 2026-12-23：允许用 MUTATION_ALLOW 指向别的白名单文件，只为了能给它写自证测试
 // （否则测「候选不唯一」得去改仓库里那份真白名单，跑完还得记得还原）。不设时行为完全不变。

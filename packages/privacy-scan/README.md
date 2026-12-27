@@ -8,6 +8,8 @@
 
 *English:* Scan for your own personal data and credential-shaped strings before they reach a remote. Zero config. · [Full English README →](https://github.com/wyz-prog/qq-bridge-toolkit/blob/main/packages/privacy-scan/README.en.md)
 
+English output: `npx privacy-scan --lang=en`（默认中文）· `--help --lang=en` 看英文用法
+
 ## 谁需要它
 
 - 在 GitHub 上公开自己仓库、又没有安全团队帮你把关的人
@@ -42,6 +44,7 @@ $ privacy-scan --root=demo
 - --baseline=<文件> — 放行存量、只拦新增
 - --update-baseline=<文件> — 重算存量指纹
 - --root=<目录> — 扫别的目录（典型：公开副本的实物）
+- --lang=en — 英文输出（默认中文）
 - --help / -h — 打用法，什么都不做
 
 退出码：

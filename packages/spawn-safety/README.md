@@ -8,6 +8,8 @@
 
 *English:* Find child-process calls that pop console windows or spawn a shell, before they ship. · [Full English README →](https://github.com/wyz-prog/qq-bridge-toolkit/blob/main/packages/spawn-safety/README.en.md)
 
+English output: `npx spawn-safety --lang=en`（默认中文）· `--help --lang=en` 看英文用法
+
 ## 谁需要它
 
 - Windows 上跑 Node 服务、桌面偶尔闪一下黑窗又找不到是谁开的人
@@ -50,6 +52,7 @@ $ spawn-safety .
 - spawn-safety — 扫 <项目根>/src 的子进程调用，报 shell:true 与「基线外新增缺 windowsHide」
 - --json — 机器可读输出（含 outbound 列表）
 - --update — 把当前所有缺 windowsHide 的调用点写成基线（首次用时跑一次）
+- --lang=en — 英文输出（默认中文）
 - --help — 打用法
 - <项目根> — 扫别的项目（给一个含 src/ 的目录）
 

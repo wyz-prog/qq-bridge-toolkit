@@ -56,3 +56,37 @@ export function repoRootOf(cwd = process.cwd()) {
   return trimmed ? path.resolve(trimmed) : '';
 }
 
+/**
+ * 「脚本自己所在位置 → 该扫哪个根」的统一解（2026-12-27）。
+ *
+ * 背景：三个发到 npm 的工具（privacy-scan / spawn-safety / test-teeth）都把默认根写成
+ * 「脚本的上一级目录」。在主仓里那正好是仓库根，一切正常；装成包后它是 `node_modules/<pkg>`，
+ * 于是用户第一次跑扫的是**它自己**，还照样报绿（privacy-scan 实测：干净目录里放一行
+ * `-----BEGIN … PRIVATE KEY-----`，输出「扫描 8 个文件 / ✅ 没有新增敏感信息 / exit 0」，
+ * 那 8 个文件正是包自己的 src + README + action.yml + demo.svg）。
+ *
+ * 两条约束同时满足才算对：
+ *  ① **主仓内行为零变化**：脚本在 `<repo>/scripts/` 且该目录 package.json 的 name 是 `qq-bridge`
+ *     时，仍然返回脚本相对位置 —— 仓里几十个调用方（含各道闸）拿到的根不能变。
+ *  ② **装成包后跟着用户走**：不属于本仓时问 git「当前目录属于哪个仓」，问不到退回 cwd。
+ *     退回 cwd 而不是退回 `node_modules/<pkg>`，是为了让「扫自己」这件事根本没机会发生。
+ */
+/**
+ * 读 dir/package.json 里的 name（读不到 / 不是合法 JSON / name 不是字符串 → 空串）。
+ *
+ * 抽出来的原因：repoRootOr 的主仓判定与 privacy-scan 的「搜索根是不是本包自身」判据，
+ * 问的是同一个问题（这个目录的包名叫什么）。两处各写一遍 JSON.parse + catch，
+ * 错误处理迟早分叉，判据就会一处松一处紧。
+ */
+export function pkgNameOf(dir) {
+  try {
+    const pj = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+    return pj && typeof pj.name === 'string' ? pj.name : '';
+  } catch { return ''; }
+}
+
+export function repoRootOr(ownRoot) {
+  if (pkgNameOf(ownRoot) === 'qq-bridge') return ownRoot;
+  return repoRootOf() || process.cwd();
+}
+
