@@ -6,6 +6,8 @@
 
 子进程收口闸：找出运行期链路里会闪黑窗、会起一层 shell 的子进程调用，并拦住「会 git push 却连 --help 都不给」的脚本。零依赖，一条命令看结论。
 
+*English:* Find child-process calls that pop console windows or spawn a shell, before they ship.
+
 ## 谁需要它
 
 - Windows 上跑 Node 服务、桌面偶尔闪一下黑窗又找不到是谁开的人

@@ -6,6 +6,8 @@
 
 五道 pre-commit 确定性闸：行尾统一（LF）、JSON 合法（含插件清单语义与公开仓 examples 一致性）、新增必须同步减负（net-zero）、改动风险必须可追溯（why/how 锚）、单文件体量与行数上限。一条命令跑完五道。
 
+*English:* Five pre-commit gates in one command: line endings, JSON validity, net-zero additions, change traceability, file size.
+
 ## 谁需要它
 
 - 跟 AI 一起写代码、一次提交几百行、事后看不出到底改了哪的人

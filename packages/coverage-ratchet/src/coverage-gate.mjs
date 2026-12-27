@@ -214,6 +214,11 @@ let TEST_FILES = [
   // 预占按条数撤回、插话登记本回合账本）。合并后 100/93.37/100。
   'scripts/test-console-routes-social-send-message.mjs',
   'scripts/test-social-send-message-routes.mjs',
+  // 2026-12-27：三个「早就有专测、却从没进门禁批次」的文件——poke 路由、雪鹿状态轮询、私聊压缩配置。
+  // 它们只在白盒批被顺带加载过（poke 因此被记成 22.15%，而专测实测近 100%），棘轮把「没测」误当成「掉了」。
+  'scripts/test-console-routes-poke.mjs',
+  'scripts/test-poll-snowluma-status.mjs',
+  'scripts/test-private-compaction-config.mjs',
   // 12-17：源码定位器直测。此前 listSourceFiles / cutFunction 只被接线测试顺带触到、
   // 没进门禁批次；新增 readMainOnly / readRouteTable 后函数分母被稀释，棘轮假跌。
   'scripts/test-lib-bridge-source.mjs',
@@ -272,6 +277,9 @@ let TEST_FILES = [
   'scripts/test-console-routes-memory.mjs', // console-routes-social-memory.js 96.20%
   'scripts/test-tier-chat.mjs', // bailian-api.js 79.09%
   'scripts/test-memory-consolidate.mjs', // memory-consolidate-lib.js 81.27%
+  'scripts/test-memory-affect.mjs', // memory-domain.js 遗忘曲线 enabled 分支 + 接线位置（2026-12-27）
+  'scripts/test-socialv2-state-serialize.mjs', // bridge-socialv2-state-serialize.js 撤回/表情额度账本（2026-12-27）
+  'scripts/test-inbound-video.mjs', // message-segments.js 视频段进 media（12-24 新增的 L187-196，专测一直在、只是没登记）
   'scripts/test-autonomous-view.mjs', // autonomous-view-lib.js 76.75%
   'scripts/test-owner-commands.mjs', // bridge-owner-commands.js 99.34%
   'scripts/test-batch-132.mjs', // bridge-model-failure.js 62.25%
@@ -304,6 +312,7 @@ let TEST_FILES = [
   'scripts/test-stage-06b-wiring.mjs', // bridge-stage-06b.js 补装配/纯函数路径，与白盒并集顶回 47.99%
   'scripts/test-stage-04b-wiring.mjs', // bridge-stage-04b.js 直测 89.57%（基线 83.17%，补白盒波动余量）
   'scripts/test-session-maint-unit.mjs', // reconcile-session-titles / find-superseded-bridge-sessions 直测 100%（补白盒波动）
+  'scripts/test-session-create-path.mjs', // bridge-session.js 建会话主体（157~233）分支直测：preset 两次尝试/state 落盘/登记册修剪/reset 丢弃/二次校验
   'scripts/test-stage-03b-wrappers.mjs', // bridge-stage-03b.js 壳函数直测（runStage03b 纯装配 + 标题解析/字段缺口三组），补 45.71→43.24 那段
   'scripts/test-dsh-endpoint-unit.mjs', // dsh-endpoint.js 直测 96.76%（基线 49.84%，大文件达标 90→91/113）
   'scripts/test-tier-intimacy-units.mjs', // cool-down-tier 100% / group-budget-of 100% / intimacy-detail-of-v2 100% / pick-downgrade-tier 97.14%
@@ -341,6 +350,8 @@ let TEST_FILES = [
   'scripts/test-micro-factories-batch32.mjs', // 10 个工厂（文件发送/凌晨日记唤醒/图片取回/媒体取回/看图描述/视觉工作档/唤醒排程/回合模型切换/灵犀探测/Qoder 探测）
   'scripts/test-batch-99-101.mjs', // fetchOneBotImage 直测：CDN URL/get_image/base64/本地文件/坏名过滤全分支（bridge-onebot-image）
   'scripts/test-self-sent-image.mjs', // 自己发过的本地图取回：isSafeSelfMediaPath 白名单 + fetchOneBotImage 本地路径口（bridge-is-safe-local-media-path / bridge-onebot-image）
+  'scripts/test-onebot-image-branches.mjs', // fetchOneBotImage 拆成 5 个模块级函数后的错误分支直测：本地图超限/坏图/读不出、视频无 URL/空字节/超限/容器头/下崩、get_image 的 base64 超限与本地文件超限与抛错（bridge-onebot-image）
+  'scripts/test-outreach-gate-pending.mjs', // 退避第一道前置 hasPendingInbound 全分支：真消息算待回、只 poke 不算、状态拿不到/形状不对/抛错一律不拦、退避 hold 与亲密度兜底（bridge-evaluate-outreach-gate）
   'scripts/test-media-video-bytes.mjs', // 静态契约：safe-fetch 图片/字节双出口、视频分支走 safeFetchRawBuffer、stage-15 装配传参、/api/video/ 白名单（bridge-onebot-image / bridge-stage-15 / console-route-table）
   'scripts/test-micro-factories-batch33.mjs', // 10 个工厂（断线实话/收图自动识图/换会话抄尾巴/降级链推进/桌面失败回传/复读换角度/Agnes 生图/图片转文字/额度台账对账/表情收藏落盘）
   'scripts/test-micro-factories-batch34.mjs', // 10 个工厂（自造表情/记忆排版/出站统一口/主动巡检排期/促销插档/额度见底处理/网关用途 key/200 假成功识别/退出清理清单/画面指纹）

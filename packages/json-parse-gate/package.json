@@ -1,7 +1,7 @@
 {
   "name": "json-parse-gate",
-  "version": "0.1.9",
-  "description": "JSON 校验闸：扫一棵树里所有 .json，坏一个就点名到行列并按退出码判红。零依赖，能直接放进 CI 一步。",
+  "version": "0.1.10",
+  "description": "Fail the build on any malformed JSON in the tree, with file and line. Zero dependencies.",
   "type": "module",
   "license": "MIT",
   "engines": {
