@@ -1,6 +1,6 @@
 {
   "name": "coverage-ratchet",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "description": "Coverage ratchet that only lets coverage go up, measured per test script.",
   "type": "module",
   "license": "MIT",

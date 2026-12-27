@@ -1,6 +1,6 @@
 {
   "name": "git-guards",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "description": "Five pre-commit gates in one command: line endings, JSON validity, net-zero additions, change traceability, file size.",
   "type": "module",
   "license": "MIT",

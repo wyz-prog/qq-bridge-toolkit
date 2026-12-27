@@ -1,6 +1,6 @@
 {
   "name": "test-teeth",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "description": "Mutation smoke test: inject small mutants and check whether your tests actually kill them.",
   "type": "module",
   "license": "MIT",

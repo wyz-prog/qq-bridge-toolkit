@@ -1,6 +1,6 @@
 {
   "name": "privacy-scan",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "description": "Scan for your own personal data and credential-shaped strings before they reach a remote. Zero config.",
   "type": "module",
   "license": "MIT",

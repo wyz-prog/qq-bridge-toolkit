@@ -1,6 +1,6 @@
 {
   "name": "json-parse-gate",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Fail the build on any malformed JSON in the tree, with file and line. Zero dependencies.",
   "type": "module",
   "license": "MIT",
