@@ -4,7 +4,7 @@
 
 变异冒烟：抽一批目标逐个注入小变异，看测试能不能杀掉；杀不掉就是测试没牙齿。支持白名单豁免与批内串扰单跑复验。
 
-*English:* Mutation smoke test: inject small mutants and check whether your tests actually kill them.
+*English:* Mutation smoke test: inject small mutants and check whether your tests actually kill them. · [Full English README →](https://github.com/wyz-prog/qq-bridge-toolkit/blob/main/packages/test-teeth/README.en.md)
 
 ## 谁需要它
 

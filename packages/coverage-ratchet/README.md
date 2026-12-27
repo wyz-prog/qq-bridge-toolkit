@@ -4,7 +4,7 @@
 
 覆盖率棘轮：每个测试脚本单跑一次并记账，只允许覆盖率往上走；红了直接说清是哪个文件红了、是单跑红还是批内偶发。
 
-*English:* Coverage ratchet that only lets coverage go up, measured per test script.
+*English:* Coverage ratchet that only lets coverage go up, measured per test script. · [Full English README →](https://github.com/wyz-prog/qq-bridge-toolkit/blob/main/packages/coverage-ratchet/README.en.md)
 
 ## 谁需要它
 

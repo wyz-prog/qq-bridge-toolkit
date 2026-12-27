@@ -48,8 +48,9 @@ leaves the machine. The former forbids the pattern; the latter puts a seatbelt o
 
 ## Output language
 
-**The tool currently prints in Chinese.** An English output mode is on the roadmap; the verdicts are
-exit codes, so automation never depends on the language.
+**The tool currently prints in Chinese.** An English output mode is on the roadmap — it will land
+before this project goes after an international audience. The verdicts are exit codes, so automation
+never depends on the language.
 
 ## The rest of the suite
 

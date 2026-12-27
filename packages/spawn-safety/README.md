@@ -6,7 +6,7 @@
 
 子进程收口闸：找出运行期链路里会闪黑窗、会起一层 shell 的子进程调用，并拦住「会 git push 却连 --help 都不给」的脚本。零依赖，一条命令看结论。
 
-*English:* Find child-process calls that pop console windows or spawn a shell, before they ship.
+*English:* Find child-process calls that pop console windows or spawn a shell, before they ship. · [Full English README →](https://github.com/wyz-prog/qq-bridge-toolkit/blob/main/packages/spawn-safety/README.en.md)
 
 ## 谁需要它
 

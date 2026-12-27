@@ -6,7 +6,7 @@
 
 提交/发布前扫描本机私料：本机用户名、用户目录、QQ/群号、疑似凭据。零配置——规则从运行环境自动推断，不依赖你手写配置文件。
 
-*English:* Scan for your own personal data and credential-shaped strings before they reach a remote. Zero config.
+*English:* Scan for your own personal data and credential-shaped strings before they reach a remote. Zero config. · [Full English README →](https://github.com/wyz-prog/qq-bridge-toolkit/blob/main/packages/privacy-scan/README.en.md)
 
 ## 谁需要它
 

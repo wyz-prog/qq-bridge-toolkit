@@ -30,8 +30,9 @@ npx git-guards --help   # list what each gate looks at
 
 ## Output
 
-Messages are currently in Chinese; an English output mode is on the roadmap. The verdicts are exit
-codes, so automation does not depend on the language:
+**The tool currently prints in Chinese.** An English output mode is on the roadmap — it will land
+before this project goes after an international audience. The verdicts are exit codes, so automation
+never depends on the language.
 
 - 0 — clean
 - 1 — at least one gate rejected something

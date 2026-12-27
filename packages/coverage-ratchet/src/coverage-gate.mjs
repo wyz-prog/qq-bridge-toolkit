@@ -313,6 +313,8 @@ let TEST_FILES = [
   'scripts/test-stage-04b-wiring.mjs', // bridge-stage-04b.js 直测 89.57%（基线 83.17%，补白盒波动余量）
   'scripts/test-session-maint-unit.mjs', // reconcile-session-titles / find-superseded-bridge-sessions 直测 100%（补白盒波动）
   'scripts/test-session-create-path.mjs', // bridge-session.js 建会话主体（157~233）分支直测：preset 两次尝试/state 落盘/登记册修剪/reset 丢弃/二次校验
+  'scripts/test-session-notfound-keep.mjs', // bridge-session.js not-found 不换本子（探针 present/absent/unknown + 连挂阈值）—— 此前漏登记，白盒批 80.82% 的主因
+  'scripts/test-stage-05-wiring.mjs', // bridge-stage-05.js 装配层直测 87.55%（基线 86.54%）：runStage05 挂载 + promotion/健康态/白名单委托
   'scripts/test-stage-03b-wrappers.mjs', // bridge-stage-03b.js 壳函数直测（runStage03b 纯装配 + 标题解析/字段缺口三组），补 45.71→43.24 那段
   'scripts/test-dsh-endpoint-unit.mjs', // dsh-endpoint.js 直测 96.76%（基线 49.84%，大文件达标 90→91/113）
   'scripts/test-tier-intimacy-units.mjs', // cool-down-tier 100% / group-budget-of 100% / intimacy-detail-of-v2 100% / pick-downgrade-tier 97.14%

@@ -39,8 +39,9 @@ job) and does not judge style. It answers one thing: are these tests load-bearin
 
 ## Output language
 
-**The tool currently prints in Chinese.** An English output mode is on the roadmap; the verdicts are
-exit codes, so automation never depends on the language.
+**The tool currently prints in Chinese.** An English output mode is on the roadmap — it will land
+before this project goes after an international audience. The verdicts are exit codes, so automation
+never depends on the language.
 
 ## The rest of the suite
 

@@ -6,7 +6,7 @@
 
 JSON 校验闸：扫一棵树里所有 .json，坏一个就点名到行列并按退出码判红。零依赖，能直接放进 CI 一步。
 
-*English:* Fail the build on any malformed JSON in the tree, with file and line. Zero dependencies.
+*English:* Fail the build on any malformed JSON in the tree, with file and line. Zero dependencies. · [Full English README →](https://github.com/wyz-prog/qq-bridge-toolkit/blob/main/packages/json-parse-gate/README.en.md)
 
 ## 谁需要它
 

@@ -33,9 +33,11 @@ Exit code 0 means clean, 1 means hits, 2 means it could not get a file list (usu
 
 ## Output language
 
-**The tool currently prints in Chinese.** An English output mode is on the roadmap and will land
-before this project goes after an international audience. The scan itself is language-agnostic — it
-looks at file contents, not at your code's syntax.
+**The tool currently prints in Chinese.** An English output mode is on the roadmap — it will land
+before this project goes after an international audience. The verdicts are exit codes, so automation
+never depends on the language.
+
+The scan itself is language-agnostic — it looks at file contents, not at your code's syntax.
 
 ## What it catches
 
@@ -73,7 +75,7 @@ Six zero-config gates, each usable on its own:
 
 | package | what it blocks |
 |---|---|
-| **privacy-scan** | your own personal data |
+| privacy-scan | your own personal data |
 | git-guards | five pre-commit gates: line endings, JSON validity, net-zero additions, change traceability, file size |
 | coverage-ratchet | coverage regressions, only for code you actually changed |
 | test-teeth | tests that pass even when the code under test is broken |
