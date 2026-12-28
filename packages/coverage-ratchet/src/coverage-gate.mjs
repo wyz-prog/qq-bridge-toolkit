@@ -333,6 +333,7 @@ let TEST_FILES = [
   'scripts/test-stage-05-wiring.mjs', // bridge-stage-05.js 装配层直测 87.55%（基线 86.54%）：runStage05 挂载 + promotion/健康态/白名单委托
   'scripts/test-stage-03b-wrappers.mjs', // bridge-stage-03b.js 壳函数直测（runStage03b 纯装配 + 标题解析/字段缺口三组），补 45.71→43.24 那段
   'scripts/test-dsh-endpoint-unit.mjs', // dsh-endpoint.js 直测 96.76%（基线 49.84%，大文件达标 90→91/113）
+  'scripts/test-dsh-install.mjs', // src/dsh/dsh-install.mjs 解析链直测（env/戳/运行中/候选 四级 + 全不中返 null），7 用例零 IO
   'scripts/test-tier-intimacy-units.mjs', // cool-down-tier 100% / group-budget-of 100% / intimacy-detail-of-v2 100% / pick-downgrade-tier 97.14%
   'scripts/test-wiring-batch2-units.mjs', // build-context-output-line / chain-index-for-context / apply-healed-tokens / flush-summaries 四个 100%
   'scripts/test-wiring-batch3-units.mjs', // archive-recall-event / smooth-intimacy-v2 / poll-snowluma-status / release-tier-quarantine 四个 100%
