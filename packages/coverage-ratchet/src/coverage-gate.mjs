@@ -74,6 +74,14 @@ const BASELINE = process.env.COVERAGE_BASELINE
  * 注意别把需要起 MCP/DSH 才能跑的测试放进来（如 test-qq-model-view.mjs 里那条要连本地 API 的用例）。
  */
 let TEST_FILES = [
+  // 2026-12-28：凭据读取回归（12 用例）。纯函数为主、零网络零端口；最后一条读真实
+  // ~/.dsh/.credentials.yaml，没这文件时自己 SKIP。它锁的是 YAML 折叠块不被当成 key
+  // 这件事——那条 bug 曾让语音识别/文生图/性情沉淀静默失效而日志只显示 401。
+  'scripts/test-credentials-read.mjs',
+  // 2026-12-28：换本子「生活摘要」回归。锁的是「换本子时她自己的经历也要跟过去」——
+  // 这条缺口的现场表现是用户说的「一换本子就失忆」：新本子只有 2500 字对话，
+  // 不知道自己今天说过什么、写过什么日记。
+  'scripts/test-life-recap.mjs',
   // 2026-12-25：发布前硬闸直测（它一静默变绿，私料就直接进 registry，事后只能 unpublish）。
   // 加进来的原因不只是「该跑」——它在这之前就红着没人知道：publish-guard 后来加了
   // 「bin 敲 --help 必须打得出用法」「认不出的参数必须非 0 退出」两道检查，夹具没跟上，
@@ -230,6 +238,14 @@ let TEST_FILES = [
   // 之前行 13.8% / 函数 0%——只有 CLI 顺带跑过默认路径，样本不足、兜底过多、降级分因、
   // 延迟分位、宽松否定这些判据全没被走过。现在行 92.49 / 函数 100。
   'scripts/test-experience-metrics-direct.mjs',
+  // 12-27：淘汰质量审计的误删判据拆成两笔（hit≥3 / 仅importance），用临时 archive.jsonl 钉边界。
+  'scripts/test-experience-evict-audit.mjs',
+  // 12-28：唤醒注入审计段从 bridge-wake-prompt.js 搬到 src/wake/wake-blocks-audit.js，用临时 stateDir 钉落行与吞错。
+  'scripts/test-wake-blocks-audit.mjs',
+  // 12-28：媒体发送路由的四个公共件搬到 console-routes/media-send-shared.js，用假 d/st 钉限频/退位/气泡/引用解析。
+  'scripts/test-media-send-shared.mjs',
+  // 12-28：EPIPE 兜底从 bridge.js 搬到 src/bridge-process-guards.js，用假流钉「吞 EPIPE / 真故障留痕 / 无 on 不炸」。
+  'scripts/test-bridge-process-guards.mjs',
   // 12-17：管家观测清单段的直测（15 条）**没进这批**，进了总套件 test-audit.mjs。
   // 原因查实了但没根治：它一旦进常规批（73 个文件并发 + --experimental-test-coverage），
   // runner 稳定报 `not ok - Unable to deserialize cloned data due to invalid or unsupported
@@ -364,6 +380,7 @@ let TEST_FILES = [
   'scripts/test-config-drift-guard.mjs', // 配置漂移守卫（模型链/压缩阈值/注入轮数的快照比对）
   'scripts/test-bulk-change-gate.mjs', // 删除/批量改闸（删文件要点名、删测试要写明）
   'scripts/test-hook-coverage-check.mjs', // 钩子覆盖闸（每道闸都还在钩子里、且拦得住）
+  'scripts/test-her-state-contract.mjs', // her.state.v1 契约（14 用例：两形态 / 陈旧标记 / 摊平 fields）
   'scripts/test-dsh-writes-gate.mjs', // .dsh 写入闸（新增写入点要交代，只读不误伤）
   'scripts/test-hedge-lint.mjs', // 模糊断言闸（没锚的「我记得/一般是」要红）
   'scripts/test-cross-repo-gate.mjs', // 跨仓接口闸（版本漂/目录没了要红）
@@ -583,7 +600,7 @@ const WHITEBOX_FILES = ['scripts/test-audit-bridge.mjs'];
  * 是它和别的文件共用 runner 时出事（那个文件里 spawnSync 起过子 node 进程）。
  * 隔离跑**不是跳过**：它照样执行、照样入选覆盖率并集，红了照样算红。
  */
-const ISOLATED_FILES = ['scripts/test-butler-watchlist.mjs'];
+const ISOLATED_FILES = ['scripts/test-butler-watchlist.mjs', 'scripts/test-skeleton-gate.mjs', 'scripts/test-photo-grant.mjs'];
 
 const argv = process.argv.slice(2);
 // 对外包的 bin 就是这个入口：--help 只打用法并 exit 0（2026-12-25 补）。
@@ -957,15 +974,25 @@ if (TIGHTEN) {
     }
   }
   const branchAvgNow = avgOf(Object.fromEntries(Object.entries(cur).filter(([f]) => fl0[f])), 'branch');
-  if (Number.isFinite(branchAvgNow) && branchAvgNow > Number(prev.branchAvg || 0)) {
-    prev.branchAvg = Number(branchAvgNow.toFixed(2));
+  let branchUp = false;
+  if (Number.isFinite(branchAvgNow)) {
+    // 审查 dbd2c191（中）：先按基线精度（2 位）舍入再比，否则 50.01→50.0139 这种
+    // 小于 0.005 的涨幅会置 branchUp=true 却写回同一个值，等于空跑也写盘。
+    const rounded = Number(branchAvgNow.toFixed(2));
+    if (rounded > Number(prev.branchAvg || 0)) { prev.branchAvg = rounded; branchUp = true; }
   }
   const testedNow = Object.keys(cur).length;
   if (!prev.breadth) prev.breadth = {};
-  if (testedNow > Number(prev.breadth.tested || 0)) prev.breadth.tested = testedNow;
-  prev.at = new Date().toISOString();
-  prev.note = '覆盖率棘轮基线：line%/funcs% 逐文件只许涨不许跌；branchAvg 容差 0.5 个百分点；breadth.tested（受测文件数）只许涨。2026-12-27 起日常收紧走 --tighten（只上不下），--update 只用于首次建基线/显式接受新文件。';
-  if (!DRY_RUN) fs.writeFileSync(BASELINE, `${JSON.stringify(prev, null, 2)}\n`, 'utf8');
+  let breadthUp = false;
+  if (testedNow > Number(prev.breadth.tested || 0)) { prev.breadth.tested = testedNow; breadthUp = true; }
+  // 审查 38a16f9 建议（perf·收低）：一处都没抬、branchAvg/breadth 也没动时就不写盘，
+  // 否则每次空跑都把 at/note 刷一遍，基线文件的 diff 噪音全来自这里。
+  const changed = raised.length > 0 || branchUp || breadthUp;
+  if (changed) {
+    prev.at = new Date().toISOString();
+    prev.note = '覆盖率棘轮基线：line%/funcs% 逐文件只许涨不许跌；branchAvg 容差 0.5 个百分点；breadth.tested（受测文件数）只许涨。2026-12-27 起日常收紧走 --tighten（只上不下），--update 只用于首次建基线/显式接受新文件。';
+  }
+  if (changed && !DRY_RUN) fs.writeFileSync(BASELINE, `${JSON.stringify(prev, null, 2)}\n`, 'utf8');
   if (JSON_OUT) { console.log(JSON.stringify({ mode: DRY_RUN ? 'tighten-dry' : 'tighten', pass: true, raised: raised.length, newFiles: untouchedNew })); process.exit(0); }
   console.log(`【coverage-gate】只上收紧${DRY_RUN ? '（dry-run，未写盘）' : ''}：抬了 ${raised.length} 处地板，${untouchedNew} 个新文件没动（要收进地板请显式 --update）`);
   for (const r of raised.slice(0, 20)) console.log(`  ↑ ${r}`);

@@ -79,7 +79,9 @@ const asJson = args.includes('--json');
 // 结果要么白扫一遍要么根本没扫到他以为的范围——同样的事故在运维脚本上已经把全量推出去过。
 {
   const KNOWN = ['--help', '-h', '--staged', '--tracked-only', '--json'];
-  const KNOWN_PREFIX = ['--baseline=', '--update-baseline=', '--root=', '--lang='];
+  // 2026-12-28 补 --rules=：RULES_FILE 一直支持它（第 60 行），但白名单没列，外部用户想给
+  // 自己的放行表就被"不认识这些参数"挡回去，只能改包内文件（= 改了下次 npm i 就没）。
+  const KNOWN_PREFIX = ['--baseline=', '--update-baseline=', '--root=', '--lang=', '--rules='];
   const bad = args.filter((a) => a.startsWith('-') && !KNOWN.includes(a) && !KNOWN_PREFIX.some((p) => a.startsWith(p)));
   if (bad.length) {
     console.error(M.unknownArgs(bad.join(' ')));
@@ -93,6 +95,16 @@ if (!ROOT_EXPLICIT && looksLikeOwnPackage(ROOT)) {
   for (const line of M.ownRoot(ROOT)) console.error(line);
   process.exit(2);
 }
+
+// 带凭据的 URL / 连接串认哪些协议（2026-12-28 补）。
+// 现场：只写 `https?://` 时，mysql / postgres / mongodb 的『用户:口令@主机』形态连接串
+// 全部漏报——它们在 .env.example、docker-compose、ORM 配置里比 http 带凭据还常见，
+// 漏掉等于这道规则只保护了一半。
+// 注意：这段注释本身会进公开包并被本规则扫一遍，所以这里只能写占位形态，不能写带真口令的示例。
+const CRED_URL_SCHEMES = 'https?|ftps?|sftp|mysql|mariadb|postgres(?:ql)?|mongodb(?:\\+srv)?|rediss?|amqps?|mssql|sqlserver|clickhouse|kafka|ldaps?|smtps?|imaps?';
+const CRED_URL_RE = `(?:${CRED_URL_SCHEMES})://[^/\\s:@]+:[^/\\s:@]+@`;
+const CRED_URL_PREFIX_RE = new RegExp(`^(?:${CRED_URL_SCHEMES})://`, 'i');
+const CRED_URL_USER_RE = new RegExp(`^(?:${CRED_URL_SCHEMES})://([^/\\s:@]+):([^/\\s:@]+)@`, 'i');
 
 // 默认规则：即使没有 privacy-rules.json 也能挡住最常见的一类泄漏。
 const DEFAULT_RULES = {
@@ -112,7 +124,7 @@ const DEFAULT_RULES = {
     // 是"从凭据库读"。负向前瞻放在值起点，只跳过"标识符后紧跟左括号"这一种形态。
     { name: '疑似凭据赋值（有实际值）', pattern: '(?:access[_-]?token|api[_-]?key|password|passwd|secret)["\']?\\s*[:=]\\s*["\']?(?![A-Za-z_$][\\w$]*\\()[A-Za-z0-9_\\-./+=]{12,}', flags: 'i' },
     { name: '私钥头', pattern: '-----BEGIN [A-Z ]*PRIVATE KEY-----', flags: '' },
-    { name: '带凭据的 URL', pattern: 'https?://[^/\\s:@]+:[^/\\s:@]+@', flags: 'i' },
+    { name: '带凭据的 URL', pattern: CRED_URL_RE, flags: 'i' },
   ],
   // 这些文件本来就不该进公开仓库；出现即失败（无论内容）。
   denyFiles: ['config.json', 'state/', 'audio/', '*.log', '*.bak', '*.bak-*', 'roles/*.md.bak*'],
@@ -462,10 +474,12 @@ function isNoise(value, rule) {
   if (rule.machineId) return false;
   // 规则源码/模板：命中值本身带正则结构（`[^/\s:@]+` 这类），不可能是一个真的带凭据 URL。
   // 现场：scripts/privacy-scan.mjs 被导出到公开仓时，"带凭据的 URL"规则命中它自己的正则字面量 3 次。
-  if (/^https?:/i.test(value) && /[[\](){}^$\\*+]/.test(value)) return true;
+  if (CRED_URL_PREFIX_RE.test(value) && /[[\](){}^$\\*+]/.test(value)) return true;
   // 占位示例：文档里必然写 `https://user:pass@host` 模板。用户名段是 user/token 这类通名时，
   // 只有口令段也是占位/低熵才吞；口令段若是混大小写+数字的高熵真凭据，不能按占位噪音放掉。
-  const credUser = value.match(/^https?:\/\/([^/\s:@]+):([^/\s:@]+)@/i);
+  // 2026-12-28：协议前缀改用与规则同一份 CRED_URL_SCHEMES，否则 `mysql://user:pass@host`
+  // 这类占位示例会绕过"通名用户名"判断，变成新的假红。
+  const credUser = value.match(CRED_URL_USER_RE);
   if (credUser && /^(?:user|username|usr|login|token|key|your[-_]?\w+)$/i.test(credUser[1])) {
     const pw = credUser[2];
     // 纯长 hex 串也是常见 API key 形态（32 位 hex token），不算占位；其余要求混大小写+数字高熵。

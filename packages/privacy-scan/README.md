@@ -44,6 +44,7 @@ $ privacy-scan --root=demo
 - --baseline=<文件> — 放行存量、只拦新增
 - --update-baseline=<文件> — 重算存量指纹
 - --root=<目录> — 扫别的目录（典型：公开副本的实物）
+- --rules=<文件> — 用你自己的规则/放行表（默认读包内 privacy-rules.json）
 - --lang=en — 英文输出（默认中文）
 - --help / -h — 打用法，什么都不做
 

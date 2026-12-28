@@ -52,6 +52,7 @@ const ZH = {
     '  privacy-scan --baseline=<文件>       放行存量、只拦新增',
     '  privacy-scan --update-baseline=<文件>  重算存量指纹',
     '  privacy-scan --root=<目录>           扫别的目录（典型：公开副本的实物）',
+    '  privacy-scan --rules=<文件>          用你自己的规则/放行表（默认读包内 privacy-rules.json）',
     '  privacy-scan --lang=en               输出英文（默认中文）',
     '  privacy-scan --help | -h             打这段，什么都不做',
     '',
@@ -59,7 +60,7 @@ const ZH = {
     '  0 = 干净（暂存为空也算 0，会提示「跳过」）；1 = 有命中；2 = 拿不到文件清单'
   ],
   unknownArgs: (bad) => `privacy-scan：不认识这些参数 → ${bad}`,
-  usageLine: '用法：privacy-scan [--staged|--tracked-only] [--baseline=<文件>] [--update-baseline=<文件>] [--root=<目录>] [--json] [--help] [--lang=en]',
+  usageLine: '用法：privacy-scan [--staged|--tracked-only] [--baseline=<文件>] [--update-baseline=<文件>] [--root=<目录>] [--rules=<文件>] [--json] [--help] [--lang=en]',
   ownRoot: (root) => [
     `[privacy-scan] ✗ 搜索根是本包自身：${root}`,
     '[privacy-scan]   这通常是 npm 安装后用「脚本相对位置」当默认根（= node_modules/privacy-scan），扫它等于什么都没查。',
@@ -101,6 +102,7 @@ const EN = {
     '  privacy-scan --baseline=<file>       allow existing hits, report only new ones',
     '  privacy-scan --update-baseline=<file>  recompute the baseline fingerprints',
     '  privacy-scan --root=<dir>            scan another directory (e.g. a published copy)',
+    '  privacy-scan --rules=<file>          use your own rules/allow-list (default: bundled privacy-rules.json)',
     '  privacy-scan --lang=en               English output (Chinese by default)',
     '  privacy-scan --help | -h             print this, do nothing else',
     '',
@@ -108,7 +110,7 @@ const EN = {
     '  0 = clean (an empty stage also exits 0, with a "skipped" notice); 1 = hits found; 2 = could not list files'
   ],
   unknownArgs: (bad) => `privacy-scan: unknown arguments -> ${bad}`,
-  usageLine: 'Usage: privacy-scan [--staged|--tracked-only] [--baseline=<file>] [--update-baseline=<file>] [--root=<dir>] [--json] [--help] [--lang=en]',
+  usageLine: 'Usage: privacy-scan [--staged|--tracked-only] [--baseline=<file>] [--update-baseline=<file>] [--root=<dir>] [--rules=<file>] [--json] [--help] [--lang=en]',
   ownRoot: (root) => [
     `[privacy-scan] ✗ The scan root is this package itself: ${root}`,
     '[privacy-scan]   That usually means the default root was derived from the script location',

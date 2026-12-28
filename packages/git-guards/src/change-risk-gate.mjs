@@ -149,7 +149,12 @@ export function appendLedger(root, row) {
 }
 
 function stagedFiles(root) {
-  const out = execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  // 2026-12-28 修（ghost 误判，纯删除提交不进去）：原来用 --diff-filter=ACMR，把「删除(D)」排除在
+  // staged 之外，于是「本笔删了 src/xxx.js」这种唯一正确的说明必然被 ghost 判据判成「说明里点名的
+  // 文件不存在、也不在这一笔里」——删掉的文件本来就查不到磁盘，又不在 staged，两头落空。结果这仓
+  // 里任何纯删除都提交不进去（kb-commit-mine 那边同病）。带上 D 后判据更准而不是更松：说明点名的
+  // 文件必须真在本笔暂存区里（新增/改/删都算），凭空点名一个既不在笔里、磁盘上也没有的路径照样拦。
+  const out = execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMRD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
   return out.split('\n').map((s) => s.trim()).filter(Boolean);
 }
 
